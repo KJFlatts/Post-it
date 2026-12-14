@@ -1,0 +1,63 @@
+# Stickies
+
+A yellow sticky note for your Android home screen. Small, private and offline:
+no account, no analytics, and no internet permission. Notes are stored only on the phone.
+
+| Light | Dark | Resized wide |
+|---|---|---|
+| ![light](docs/screenshots/light_lines.png) | ![dark](docs/screenshots/dark_lines.png) | ![wide](docs/screenshots/light_wide.png) |
+
+- Tap **+** to type a line (up to 500 characters). The newest line goes on top.
+- Tap **×** to remove a line. The **undo** arrow brings it back (it keeps the last 20 removals).
+- Scrolls when long. Resize it like any widget. An empty note says *Blank note*.
+- **Share** text from any app and pick **Add to Stickies** to add it as a line.
+  If you have more than one note, it asks which one.
+- Every note you place is a separate note that starts blank.
+
+Needs Android 12 or newer.
+
+## Install it (for friends)
+
+See **[INSTALL.md](INSTALL.md)**. The APK is on the
+[Releases page](https://github.com/kjflatts/post-it/releases/latest).
+
+## Build it yourself
+
+Requirements: JDK 17+ and the Android SDK (platform 36). Point `local.properties` at the SDK
+(`sdk.dir=/path/to/Android/sdk`) or open the folder in Android Studio.
+
+```sh
+./gradlew testDebugUnitTest          # unit tests: add / remove / undo, storage, widget layout
+./gradlew assembleDebug              # debug APK → app/build/outputs/apk/debug/
+./gradlew assembleRelease            # signed release APK (needs the signing key, see SIGNING.md)
+./gradlew testDebugUnitTest -Psnapshots --tests '*WidgetSnapshotTest*'
+                                     # redraws docs/screenshots/ with Robolectric
+```
+
+## How it's put together
+
+| Piece | File |
+|---|---|
+| Add / remove / undo rules (pure Kotlin) | `app/src/main/java/.../note/NoteEditor.kt` |
+| Local storage (one DataStore file, keyed by widget id) | `note/NoteStore.kt`, `note/LineCodec.kt` |
+| Widget UI (Jetpack Glance) | `widget/StickyNoteContent.kt`, `widget/StickyWidget.kt` |
+| × and undo buttons | `widget/Actions.kt` |
+| "+" dialog | `AddLineActivity.kt` |
+| Share-sheet target | `ShareActivity.kt` |
+| Paper, folded corner, tape | `res/drawable/note_paper.xml`, `note_fold.xml`, `tape.xml` |
+| Colors (light / dark) | `res/values/colors.xml`, `res/values-night/colors.xml` |
+
+Privacy details: the manifest strips `INTERNET`; backup and device-to-device transfer are
+turned off so notes never leave the phone. The other permissions in the APK (wake lock,
+boot completed, foreground service, network *state*) come from WorkManager, which Glance
+uses to refresh widgets; none of them let the app send data anywhere.
+
+## Releasing a new version
+
+1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`.
+2. `./gradlew testDebugUnitTest assembleRelease`
+3. Upload `app/build/outputs/apk/release/app-release.apk` to a new GitHub release, named
+   `Stickies-<version>.apk`.
+
+Always sign with the same key (see [SIGNING.md](SIGNING.md)). Otherwise phones refuse
+the update and friends would have to uninstall, losing their notes.

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="note_bg">#3D3510</color>
+    <color name="note_ink">#FFF3B0</color>
+    <color name="note_ink_faint">#99FFF3B0</color>
+    <color name="note_rule">#33FFF3B0</color>
+    <color name="note_fold">#5C5121</color>
+    <color name="tape">#4DFFF3B0</color>
+</resources>

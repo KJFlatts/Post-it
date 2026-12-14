@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Stickies" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/note_bg</item>
+        <item name="android:colorAccent">@color/note_ink</item>
+        <item name="android:textColorPrimary">@color/note_ink</item>
+        <item name="android:textColorSecondary">@color/note_ink_faint</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <style name="Theme.Stickies.Dialog" parent="android:Theme.DeviceDefault.Dialog.NoActionBar">
+        <item name="android:windowBackground">@drawable/dialog_paper</item>
+        <item name="android:windowMinWidthMinor">92%</item>
+        <item name="android:windowMinWidthMajor">60%</item>
+        <item name="android:colorAccent">@color/note_ink</item>
+        <item name="android:colorControlNormal">@color/note_ink_faint</item>
+        <item name="android:colorControlActivated">@color/note_ink</item>
+        <item name="android:textColorPrimary">@color/note_ink</item>
+        <item name="android:textColorHint">@color/note_ink_faint</item>
+        <item name="android:textCursorDrawable">@null</item>
+    </style>
+
+    <style name="Theme.Stickies.Alert" parent="android:Theme.DeviceDefault.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dialog_paper</item>
+        <item name="android:colorAccent">@color/note_ink</item>
+        <item name="android:textColorPrimary">@color/note_ink</item>
+        <item name="android:textColorAlertDialogListItem">@color/note_ink</item>
+    </style>
+</resources>

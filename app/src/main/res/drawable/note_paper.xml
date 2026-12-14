@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Note paper with the bottom-right corner folded over. The corner keeps its size
+     however the widget is resized, because each piece is placed rather than stretched. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Everything left of the fold column. -->
+    <item android:right="20dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/note_bg" />
+            <corners android:topLeftRadius="3dp" android:bottomLeftRadius="3dp" />
+        </shape>
+    </item>
+    <!-- The fold column above the fold. -->
+    <item android:gravity="end|fill_vertical" android:width="20dp" android:bottom="20dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/note_bg" />
+            <corners android:topRightRadius="3dp" />
+        </shape>
+    </item>
+    <!-- The folded-over flap. -->
+    <item android:gravity="bottom|end" android:width="20dp" android:height="20dp"
+        android:drawable="@drawable/note_fold" />
+</layer-list>

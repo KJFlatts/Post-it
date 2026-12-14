@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Stickies</string>
+
+    <string name="widget_label">Sticky note</string>
+    <string name="widget_description">A yellow note on your home screen. Tap + to add a line.</string>
+    <string name="blank_note">Blank note</string>
+    <string name="add_line">Add a line</string>
+    <string name="remove_line">Remove line</string>
+    <string name="undo_remove">Undo remove</string>
+
+    <string name="add_line_title">New line</string>
+    <string name="add_line_hint">Type something…</string>
+    <string name="add">Add</string>
+    <string name="cancel">Cancel</string>
+    <string name="char_counter">%1$d / %2$d</string>
+
+    <string name="share_label">Add to Stickies</string>
+    <string name="share_pick_title">Add to which note?</string>
+    <string name="share_note_choice">Note %1$d · %2$s</string>
+    <string name="share_added">Added to your note</string>
+    <string name="share_added_trimmed">Added (shortened to 500 characters)</string>
+    <string name="share_nothing">Nothing to add</string>
+    <string name="share_no_widget">Put a Stickies note on your home screen first</string>
+
+    <string name="main_intro">Stickies lives on your home screen.</string>
+    <string name="main_how_to_place">Long-press an empty spot on your home screen, tap Widgets, find Stickies and drag a note out. Or tap the button below.</string>
+    <string name="main_pin_button">Put a note on my home screen</string>
+    <string name="main_tips_title">How it works</string>
+    <string name="main_tips">• Tap + to add a line. Newest lines go on top.\n• Tap × to remove a line. The undo arrow brings it back.\n• Long-press the note to resize it. Scroll when it gets long.\n• Share text from any app and pick Stickies to add it as a line.\n• Every note on your home screen is its own separate note.</string>
+    <string name="main_privacy">Your notes stay on this phone. No account, no internet, no tracking.</string>
+
+    <!-- Sample lines in the widget picker preview. -->
+    <string name="preview_line_1">Buy oat milk</string>
+    <string name="preview_line_2">Call Sam back</string>
+    <string name="preview_line_3">Water the plants</string>
+</resources>

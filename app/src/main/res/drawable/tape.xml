@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="72dp" android:height="20dp"
+    android:viewportWidth="72" android:viewportHeight="20">
+    <!-- A slightly crooked strip of tape with torn ends. -->
+    <path android:fillColor="@color/tape"
+        android:pathData="M3,3.2 L69,1 L70.6,3.8 L69,6.6 L70.8,9.4 L69.2,12.2 L71,15 L69.8,17 L4,19 L2.2,16.4 L3.8,13.6 L1.6,10.8 L3.4,8 L1.4,5.4 Z" />
+</vector>
