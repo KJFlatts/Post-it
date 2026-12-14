@@ -9,6 +9,7 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
 import com.kjflatts.stickies.AddLineActivity
+import com.kjflatts.stickies.ColorPickerActivity
 import com.kjflatts.stickies.note.NoteStore
 
 /** One sticky note on the home screen. Each placed widget has its own note. */
@@ -19,11 +20,12 @@ class StickyWidget : GlanceAppWidget() {
         val store = NoteStore.get(context)
         val initial = store.current(widgetId)
         val labels = WidgetLabels.from(context)
-        val addAction = actionStartActivity(AddLineActivity.intent(context, widgetId))
+        val colorAction = actionStartActivity(ColorPickerActivity.intent(context, widgetId))
 
         provideContent {
             val note by store.note(widgetId).collectAsState(initial)
-            StickyNoteContent(note, addAction, labels)
+            val addAction = actionStartActivity(AddLineActivity.intent(context, widgetId, note.color))
+            StickyNoteContent(note, addAction, colorAction, labels)
         }
     }
 

@@ -31,6 +31,7 @@ class NoteStore(private val dataStore: DataStore<Preferences>) {
             result = transform(prefs.readNote(widgetId))
             prefs[linesKey(widgetId)] = LineCodec.encode(result.lines)
             prefs[removedKey(widgetId)] = LineCodec.encodeRemoved(result.removed)
+            prefs[colorKey(widgetId)] = NoteColor.encode(result.color)
         }
         return result
     }
@@ -42,12 +43,16 @@ class NoteStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun undo(widgetId: Int) = update(widgetId) { NoteEditor.undo(it) }
 
+    suspend fun setColor(widgetId: Int, color: NoteColor) =
+        update(widgetId) { NoteEditor.setColor(it, color) }
+
     /** Forgets notes whose widgets were removed from the home screen. */
     suspend fun delete(widgetIds: IntArray) {
         dataStore.edit { prefs ->
             for (id in widgetIds) {
                 prefs.remove(linesKey(id))
                 prefs.remove(removedKey(id))
+                prefs.remove(colorKey(id))
             }
         }
     }
@@ -55,10 +60,12 @@ class NoteStore(private val dataStore: DataStore<Preferences>) {
     private fun Preferences.readNote(widgetId: Int) = Note(
         lines = LineCodec.decode(this[linesKey(widgetId)]),
         removed = LineCodec.decodeRemoved(this[removedKey(widgetId)]),
+        color = NoteColor.decode(this[colorKey(widgetId)]),
     )
 
     private fun linesKey(widgetId: Int) = stringPreferencesKey("w${widgetId}_lines")
     private fun removedKey(widgetId: Int) = stringPreferencesKey("w${widgetId}_removed")
+    private fun colorKey(widgetId: Int) = stringPreferencesKey("w${widgetId}_color")
 
     companion object {
         fun get(context: Context) = NoteStore(context.applicationContext.notesDataStore)

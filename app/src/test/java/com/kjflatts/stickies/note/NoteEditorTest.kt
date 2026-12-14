@@ -139,4 +139,27 @@ class NoteEditorTest {
         val note = NoteEditor.undo(NoteEditor.remove(noteOf("dup", "mid", "dup"), 2))
         assertEquals(listOf("dup", "mid", "dup"), note.lines)
     }
+
+    // ---- color ----
+
+    @Test fun `color survives add remove and undo`() {
+        val pink = NoteColor.Preset(PresetColor.Pink)
+        var note = NoteEditor.setColor(noteOf("a", "b"), pink)
+        note = NoteEditor.add(note, "c")
+        note = NoteEditor.remove(note, 0)
+        note = NoteEditor.undo(note)
+        assertEquals(pink, note.color)
+        assertEquals(listOf("c", "a", "b"), note.lines)
+    }
+
+    @Test fun `changing color keeps lines and undo history`() {
+        val note = NoteEditor.remove(noteOf("a", "b"), 0)
+        val recolored = NoteEditor.setColor(note, NoteColor.Custom(0xFF7FD1C7.toInt()))
+        assertEquals(note.lines, recolored.lines)
+        assertEquals(note.removed, recolored.removed)
+    }
+
+    @Test fun `new notes are yellow`() {
+        assertEquals(NoteColor.Preset(PresetColor.Yellow), Note.BLANK.color)
+    }
 }

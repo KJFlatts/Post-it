@@ -21,12 +21,18 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.compose
 import androidx.glance.appwidget.provideContent
 
+import com.kjflatts.stickies.ColorPickerActivity
 import com.kjflatts.stickies.MainActivity
+import com.kjflatts.stickies.R
+import com.kjflatts.stickies.note.NoteColor
+import com.kjflatts.stickies.note.NoteStore
+import com.kjflatts.stickies.note.PresetColor
 import com.kjflatts.stickies.note.Note
 import com.kjflatts.stickies.note.NoteEditor
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
@@ -43,7 +49,7 @@ import java.io.File
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
 class WidgetSnapshotTest {
 
-    private val labels = WidgetLabels("Blank note", "Add a line", "Remove line", "Undo remove")
+    private val labels = WidgetLabels("Blank note", "Add a line", "Remove line", "Undo remove", "Change color")
 
     private val sample = listOf(
         "Pick up dry cleaning",
@@ -61,6 +67,45 @@ class WidgetSnapshotTest {
 
     @Test @Config(qualifiers = "+night")
     fun darkBlank() = snap("dark_blank", Note.BLANK)
+
+    private val short = NoteEditor.add(NoteEditor.add(Note.BLANK, "Buy oat milk"), "Call Sam back")
+
+    @Test fun colorsLight() = PresetColor.entries.forEach {
+        snap("color_${it.id}", short.copy(color = NoteColor.Preset(it)), DpSize(150.dp, 130.dp))
+    }
+
+    @Test @Config(qualifiers = "+night")
+    fun colorsDark() = PresetColor.entries.forEach {
+        snap("color_${it.id}_dark", short.copy(color = NoteColor.Preset(it)), DpSize(150.dp, 130.dp))
+    }
+
+    @Test fun customLight() = snap("custom_teal", short.copy(color = NoteColor.Custom(0xFF7FD1C7.toInt())), DpSize(150.dp, 130.dp))
+
+    @Test @Config(qualifiers = "+night")
+    fun customDark() = snap("custom_teal_dark", short.copy(color = NoteColor.Custom(0xFF7FD1C7.toInt())), DpSize(150.dp, 130.dp))
+
+    @Test fun customMidGrey() = snap("custom_grey", short.copy(color = NoteColor.Custom(0xFF808080.toInt())), DpSize(150.dp, 130.dp))
+
+    @Test fun picker() = runTest {
+        val app = RuntimeEnvironment.getApplication()
+        NoteStore.get(app).setColor(7, NoteColor.Custom(0xFF7FD1C7.toInt()))
+        val controller = Robolectric.buildActivity(ColorPickerActivity::class.java, ColorPickerActivity.intent(app, 7)).setup()
+        val activity = controller.get()
+        // The current color loads in the background; wait for the custom panel to open.
+        val deadline = System.currentTimeMillis() + 5_000
+        while (activity.findViewById<View>(R.id.custom_panel).visibility != View.VISIBLE && System.currentTimeMillis() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(20)
+        }
+        val root = activity.window.decorView
+        val w = (360 * app.resources.displayMetrics.density).toInt()
+        root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        root.layout(0, 0, w, root.measuredHeight)
+        val bitmap = Bitmap.createBitmap(w, root.measuredHeight, Bitmap.Config.ARGB_8888)
+        Canvas(bitmap).apply { drawColor(Color.rgb(60, 60, 60)); root.draw(this) }
+        val dir = File(System.getProperty("snapshotDir") ?: "build/snapshots").apply { mkdirs() }
+        File(dir, "picker.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
 
     /**
      * Robolectric applies RemoteViews without attaching list adapters, which a real
@@ -119,7 +164,7 @@ class WidgetSnapshotTest {
         val context = RuntimeEnvironment.getApplication()
         val widget = object : GlanceAppWidget() {
             override suspend fun provideGlance(context: Context, id: GlanceId) = provideContent {
-                StickyNoteContent(note, actionStartActivity<MainActivity>(), labels)
+                StickyNoteContent(note, actionStartActivity<MainActivity>(), actionStartActivity<MainActivity>(), labels)
             }
         }
         val remoteViews = widget.compose(context, size = size)

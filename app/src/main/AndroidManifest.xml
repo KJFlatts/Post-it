@@ -35,6 +35,17 @@
             android:theme="@style/Theme.Stickies.Dialog"
             android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
 
+        <!-- Palette button: pick a preset or custom color for one note. -->
+        <activity
+            android:name=".ColorPickerActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/color_title"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Stickies.Dialog"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+
         <!-- Share-sheet entry: text shared from any app becomes a new line. -->
         <activity
             android:name=".ShareActivity"

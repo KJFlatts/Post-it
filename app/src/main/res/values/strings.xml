@@ -8,6 +8,22 @@
     <string name="add_line">Add a line</string>
     <string name="remove_line">Remove line</string>
     <string name="undo_remove">Undo remove</string>
+    <string name="change_color">Change color</string>
+
+    <string name="color_title">Note color</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_green">Green</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_custom">Custom</string>
+    <string name="color_custom_pick">Pick a custom color</string>
+    <string name="color_use">Use this color</string>
+    <string name="color_sample">Sample line</string>
+    <string name="color_preview_light">Light mode</string>
+    <string name="color_preview_dark">Dark mode</string>
+    <string name="hex_hint">#RRGGBB</string>
 
     <string name="add_line_title">New line</string>
     <string name="add_line_hint">Type something…</string>
@@ -17,7 +33,7 @@
 
     <string name="share_label">Add to Stickies</string>
     <string name="share_pick_title">Add to which note?</string>
-    <string name="share_note_choice">Note %1$d · %2$s</string>
+    <string name="share_note_choice">Note %1$d (%2$s) · %3$s</string>
     <string name="share_added">Added to your note</string>
     <string name="share_added_trimmed">Added (shortened to 500 characters)</string>
     <string name="share_nothing">Nothing to add</string>
@@ -27,7 +43,7 @@
     <string name="main_how_to_place">Long-press an empty spot on your home screen, tap Widgets, find Stickies and drag a note out. Or tap the button below.</string>
     <string name="main_pin_button">Put a note on my home screen</string>
     <string name="main_tips_title">How it works</string>
-    <string name="main_tips">• Tap + to add a line. Newest lines go on top.\n• Tap × to remove a line. The undo arrow brings it back.\n• Long-press the note to resize it. Scroll when it gets long.\n• Share text from any app and pick Stickies to add it as a line.\n• Every note on your home screen is its own separate note.</string>
+    <string name="main_tips">• Tap + to add a line. Newest lines go on top.\n• Tap × to remove a line. The undo arrow brings it back.\n• Tap the palette to change a note\'s color: six classics or any custom color.\n• Long-press the note to resize it. Scroll when it gets long.\n• Share text from any app and pick Stickies to add it as a line.\n• Every note on your home screen is its own separate note.</string>
     <string name="main_privacy">Your notes stay on this phone. No account, no internet, no tracking.</string>
 
     <!-- Sample lines in the widget picker preview. -->

@@ -55,4 +55,18 @@ class NoteStoreTest {
         assertEquals(Note.BLANK, store.current(1))
         assertEquals(listOf("kept"), store.current(2).lines)
     }
+
+    @Test fun `each note keeps its own color`() = runTest {
+        val store = newStore()
+        store.add(1, "line")
+        store.setColor(1, NoteColor.Preset(PresetColor.Blue))
+        store.setColor(2, NoteColor.Custom(0xFF7FD1C7.toInt()))
+        store.remove(1, 0)
+        assertEquals(NoteColor.Preset(PresetColor.Blue), store.current(1).color)
+        assertEquals(NoteColor.Custom(0xFF7FD1C7.toInt()), store.current(2).color)
+        assertEquals(NoteColor.Default, store.current(3).color)
+
+        store.delete(intArrayOf(1))
+        assertEquals(NoteColor.Default, store.current(1).color)
+    }
 }

@@ -46,17 +46,20 @@ object NoteEditor {
             text = note.lines[target],
             positionFromBottom = note.lines.lastIndex - target,
         )
-        return Note(
+        return note.copy(
             lines = note.lines.filterIndexed { i, _ -> i != target },
             removed = (listOf(removedLine) + note.removed).take(MAX_UNDO),
         )
     }
+
+    /** Changes the note's paper color; the lines and undo history stay. */
+    fun setColor(note: Note, color: NoteColor): Note = note.copy(color = color)
 
     /** Restores the most recently removed line to where it was. */
     fun undo(note: Note): Note {
         val last = note.removed.firstOrNull() ?: return note
         val insertAt = (note.lines.size - last.positionFromBottom).coerceIn(0, note.lines.size)
         val lines = note.lines.toMutableList().apply { add(insertAt, last.text) }
-        return Note(lines = lines, removed = note.removed.drop(1))
+        return note.copy(lines = lines, removed = note.removed.drop(1))
     }
 }

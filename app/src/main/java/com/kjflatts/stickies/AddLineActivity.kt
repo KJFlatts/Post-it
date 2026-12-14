@@ -15,7 +15,9 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
+import com.kjflatts.stickies.note.NoteColor
 import com.kjflatts.stickies.note.NoteEditor
+import com.kjflatts.stickies.note.NotePalettes
 import com.kjflatts.stickies.note.NoteStore
 import com.kjflatts.stickies.widget.StickyWidget
 import kotlinx.coroutines.launch
@@ -42,6 +44,10 @@ class AddLineActivity : ComponentActivity() {
         input = findViewById(R.id.input)
         counter = findViewById(R.id.counter)
         addButton = findViewById(R.id.add)
+        paintDialog(
+            NotePalettes.of(NoteColor.decode(intent.getStringExtra(EXTRA_COLOR))),
+            listOf(findViewById(R.id.title), input, counter, addButton, findViewById(R.id.cancel)),
+        )
 
         input.filters = arrayOf(InputFilter.LengthFilter(NoteEditor.MAX_LINE_LENGTH))
         // Wraps long text visually but keeps it one line: Enter means "Add".
@@ -75,6 +81,10 @@ class AddLineActivity : ComponentActivity() {
             widgetId = newId
             input.text = null
         }
+        paintDialog(
+            NotePalettes.of(NoteColor.decode(intent.getStringExtra(EXTRA_COLOR))),
+            listOf(findViewById(R.id.title), input, counter, addButton, findViewById(R.id.cancel)),
+        )
     }
 
     private fun updateState() {
@@ -96,8 +106,12 @@ class AddLineActivity : ComponentActivity() {
     }
 
     companion object {
-        fun intent(context: Context, widgetId: Int): Intent =
+        private const val EXTRA_COLOR = "note_color"
+
+        /** [color] only styles the dialog; the line is saved to [widgetId]'s note. */
+        fun intent(context: Context, widgetId: Int, color: NoteColor): Intent =
             Intent(context, AddLineActivity::class.java)
+                .putExtra(EXTRA_COLOR, NoteColor.encode(color))
                 // Unique data per widget so each widget's "+" gets its own PendingIntent.
                 .setData("stickies://widget/$widgetId".toUri())
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)

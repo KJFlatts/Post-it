@@ -5,10 +5,12 @@ package com.kjflatts.stickies.note
  *
  * @property lines the note's lines, newest first.
  * @property removed lines that were removed and can be brought back, most recent first.
+ * @property color the note's paper color.
  */
 data class Note(
     val lines: List<String> = emptyList(),
     val removed: List<RemovedLine> = emptyList(),
+    val color: NoteColor = NoteColor.Default,
 ) {
     val isBlank: Boolean get() = lines.isEmpty()
     val canUndo: Boolean get() = removed.isNotEmpty()
