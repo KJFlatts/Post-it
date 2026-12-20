@@ -53,6 +53,7 @@ data class WidgetLabels(
     val remove: String,
     val undo: String,
     val changeColor: String,
+    val edit: String,
 ) {
     companion object {
         fun from(context: Context) = WidgetLabels(
@@ -61,6 +62,7 @@ data class WidgetLabels(
             remove = context.getString(R.string.remove_line),
             undo = context.getString(R.string.undo_remove),
             changeColor = context.getString(R.string.change_color),
+            edit = context.getString(R.string.edit_line),
         )
     }
 }
@@ -80,10 +82,17 @@ private class Colors(palette: NotePalette) {
 
 /**
  * The note: tape on top, paper with a folded bottom-right corner, "+" and palette buttons
- * (and, after a removal, an undo button), then a scrollable list of lines, newest first.
+ * (and, after a removal or edit, an undo button), then a scrollable list of lines, newest
+ * first. Tapping a line's words edits it; × removes it.
  */
 @Composable
-fun StickyNoteContent(note: Note, addAction: Action, colorAction: Action, labels: WidgetLabels) {
+fun StickyNoteContent(
+    note: Note,
+    addAction: Action,
+    colorAction: Action,
+    labels: WidgetLabels,
+    editAction: (index: Int, line: String) -> Action,
+) {
     val colors = Colors(NotePalettes.of(note.color))
     Box(
         modifier = GlanceModifier.fillMaxSize(),
@@ -121,7 +130,7 @@ fun StickyNoteContent(note: Note, addAction: Action, colorAction: Action, labels
                     } else {
                         LazyColumn(modifier = GlanceModifier.defaultWeight().fillMaxWidth()) {
                             itemsIndexed(note.lines) { index, line ->
-                                NoteLine(index, line, labels, colors)
+                                NoteLine(index, line, labels, colors, editAction(index, line))
                             }
                         }
                     }
@@ -185,7 +194,7 @@ private fun Toolbar(
 }
 
 @Composable
-private fun NoteLine(index: Int, line: String, labels: WidgetLabels, colors: Colors) {
+private fun NoteLine(index: Int, line: String, labels: WidgetLabels, colors: Colors, editAction: Action) {
     Column(modifier = GlanceModifier.fillMaxWidth()) {
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
@@ -194,7 +203,12 @@ private fun NoteLine(index: Int, line: String, labels: WidgetLabels, colors: Col
             Text(
                 text = line,
                 style = TextStyle(color = colors.ink, fontSize = 15.sp),
-                modifier = GlanceModifier.defaultWeight().padding(vertical = 6.dp),
+                // Tapping the words opens them for editing.
+                modifier = GlanceModifier
+                    .defaultWeight()
+                    .clickable(editAction)
+                    .semantics { contentDescription = "${labels.edit}: $line" }
+                    .padding(vertical = 6.dp),
             )
             Spacer(modifier = GlanceModifier.width(4.dp))
             IconButton(

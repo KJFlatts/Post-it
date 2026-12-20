@@ -60,7 +60,7 @@ class NoteEditorTest {
         val note = NoteEditor.remove(noteOf("a", "b", "c"), 1)
         assertEquals(listOf("a", "c"), note.lines)
         assertTrue(note.canUndo)
-        assertEquals(RemovedLine("b", positionFromBottom = 1), note.removed.first())
+        assertEquals(RemovedLine("b", positionFromBottom = 1), note.history.first())
     }
 
     @Test fun `remove with an out of range index does nothing`() {
@@ -88,7 +88,7 @@ class NoteEditorTest {
     @Test fun `undo history is capped`() {
         var note = Note(lines = (1..30).map { "line $it" })
         repeat(30) { note = NoteEditor.remove(note, 0) }
-        assertEquals(NoteEditor.MAX_UNDO, note.removed.size)
+        assertEquals(NoteEditor.MAX_UNDO, note.history.size)
     }
 
     // ---- undo ----
@@ -156,10 +156,83 @@ class NoteEditorTest {
         val note = NoteEditor.remove(noteOf("a", "b"), 0)
         val recolored = NoteEditor.setColor(note, NoteColor.Custom(0xFF7FD1C7.toInt()))
         assertEquals(note.lines, recolored.lines)
-        assertEquals(note.removed, recolored.removed)
+        assertEquals(note.history, recolored.history)
     }
 
     @Test fun `new notes are yellow`() {
         assertEquals(NoteColor.Preset(PresetColor.Yellow), Note.BLANK.color)
+    }
+
+    // ---- edit ----
+
+    @Test fun `edit rewrites the line in place`() {
+        val note = NoteEditor.edit(noteOf("a", "b", "c"), 1, "  bee  ")
+        assertEquals(listOf("a", "bee", "c"), note.lines)
+        assertEquals(EditedLine("b", "bee", positionFromBottom = 1), note.history.first())
+    }
+
+    @Test fun `undo brings back the old wording in the same place`() {
+        val original = noteOf("a", "b", "c")
+        val restored = NoteEditor.undo(NoteEditor.edit(original, 1, "bee"))
+        assertEquals(original.lines, restored.lines)
+        assertFalse(restored.canUndo)
+    }
+
+    @Test fun `edit ignores blank and unchanged text`() {
+        val note = noteOf("a", "b")
+        assertSame(note, NoteEditor.edit(note, 0, "   "))
+        assertSame(note, NoteEditor.edit(note, 0, " a "))
+        assertSame(note, NoteEditor.edit(note, 5, "x"))
+    }
+
+    @Test fun `edit caps the new text at 500 characters`() {
+        val note = NoteEditor.edit(noteOf("a"), 0, "z".repeat(900))
+        assertEquals("z".repeat(500), note.lines.single())
+    }
+
+    @Test fun `edit follows the text when the index went stale`() {
+        // The widget showed "b" at index 1, but a new line was added on top since.
+        val note = NoteEditor.edit(noteOf("new", "a", "b"), 1, "bee", expectedText = "b")
+        assertEquals(listOf("new", "a", "bee"), note.lines)
+    }
+
+    @Test fun `edit does nothing when the expected text is gone`() {
+        val note = noteOf("a", "b")
+        assertSame(note, NoteEditor.edit(note, 0, "x", expectedText = "zzz"))
+    }
+
+    @Test fun `undoing an edit still works after newer lines were added`() {
+        var note = NoteEditor.edit(noteOf("a", "b"), 1, "bee")
+        note = NoteEditor.add(note, "new")
+        note = NoteEditor.undo(note)
+        assertEquals(listOf("new", "a", "b"), note.lines)
+    }
+
+    @Test fun `edits and removals undo in reverse order`() {
+        var note = noteOf("a", "b", "c")
+        note = NoteEditor.edit(note, 0, "A")   // A b c
+        note = NoteEditor.remove(note, 1)      // A c
+        note = NoteEditor.edit(note, 1, "C")   // A C
+        note = NoteEditor.remove(note, 0)      // C
+        assertEquals(listOf("C"), note.lines)
+
+        note = NoteEditor.undo(note); assertEquals(listOf("A", "C"), note.lines)
+        note = NoteEditor.undo(note); assertEquals(listOf("A", "c"), note.lines)
+        note = NoteEditor.undo(note); assertEquals(listOf("A", "b", "c"), note.lines)
+        note = NoteEditor.undo(note); assertEquals(listOf("a", "b", "c"), note.lines)
+        assertFalse(note.canUndo)
+    }
+
+    @Test fun `editing the same line twice undoes one step at a time`() {
+        var note = NoteEditor.edit(noteOf("milk"), 0, "oat milk")
+        note = NoteEditor.edit(note, 0, "2 oat milk")
+        note = NoteEditor.undo(note); assertEquals(listOf("oat milk"), note.lines)
+        note = NoteEditor.undo(note); assertEquals(listOf("milk"), note.lines)
+    }
+
+    @Test fun `edit keeps the note color`() {
+        val pink = NoteColor.Preset(PresetColor.Pink)
+        val note = NoteEditor.edit(Note(lines = listOf("a"), color = pink), 0, "b")
+        assertEquals(pink, NoteEditor.undo(note).color)
     }
 }

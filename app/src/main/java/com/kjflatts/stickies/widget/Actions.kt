@@ -17,7 +17,7 @@ class RemoveLineAction : ActionCallback {
     }
 }
 
-/** Undo button: brings back the most recently removed line. */
+/** Undo button: reverses the most recent removal or edit. */
 class UndoAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val widgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)

@@ -30,13 +30,17 @@ class NoteStore(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { prefs ->
             result = transform(prefs.readNote(widgetId))
             prefs[linesKey(widgetId)] = LineCodec.encode(result.lines)
-            prefs[removedKey(widgetId)] = LineCodec.encodeRemoved(result.removed)
+            prefs[historyKey(widgetId)] = LineCodec.encodeHistory(result.history)
+            prefs.remove(legacyRemovedKey(widgetId))
             prefs[colorKey(widgetId)] = NoteColor.encode(result.color)
         }
         return result
     }
 
     suspend fun add(widgetId: Int, raw: String) = update(widgetId) { NoteEditor.add(it, raw) }
+
+    suspend fun edit(widgetId: Int, index: Int, raw: String, expectedText: String? = null) =
+        update(widgetId) { NoteEditor.edit(it, index, raw, expectedText) }
 
     suspend fun remove(widgetId: Int, index: Int, expectedText: String? = null) =
         update(widgetId) { NoteEditor.remove(it, index, expectedText) }
@@ -51,7 +55,8 @@ class NoteStore(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { prefs ->
             for (id in widgetIds) {
                 prefs.remove(linesKey(id))
-                prefs.remove(removedKey(id))
+                prefs.remove(historyKey(id))
+                prefs.remove(legacyRemovedKey(id))
                 prefs.remove(colorKey(id))
             }
         }
@@ -59,12 +64,16 @@ class NoteStore(private val dataStore: DataStore<Preferences>) {
 
     private fun Preferences.readNote(widgetId: Int) = Note(
         lines = LineCodec.decode(this[linesKey(widgetId)]),
-        removed = LineCodec.decodeRemoved(this[removedKey(widgetId)]),
+        history = this[historyKey(widgetId)]?.let { LineCodec.decodeHistory(it) }
+            ?: LineCodec.decodeLegacyRemoved(this[legacyRemovedKey(widgetId)]),
         color = NoteColor.decode(this[colorKey(widgetId)]),
     )
 
     private fun linesKey(widgetId: Int) = stringPreferencesKey("w${widgetId}_lines")
-    private fun removedKey(widgetId: Int) = stringPreferencesKey("w${widgetId}_removed")
+    private fun historyKey(widgetId: Int) = stringPreferencesKey("w${widgetId}_history")
+
+    /** Where 1.0 and 1.1 kept removed lines; read once, then replaced by the history key. */
+    private fun legacyRemovedKey(widgetId: Int) = stringPreferencesKey("w${widgetId}_removed")
     private fun colorKey(widgetId: Int) = stringPreferencesKey("w${widgetId}_color")
 
     companion object {

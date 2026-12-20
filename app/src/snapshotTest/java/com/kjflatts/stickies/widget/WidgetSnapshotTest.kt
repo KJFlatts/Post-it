@@ -21,6 +21,7 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.compose
 import androidx.glance.appwidget.provideContent
 
+import com.kjflatts.stickies.AddLineActivity
 import com.kjflatts.stickies.ColorPickerActivity
 import com.kjflatts.stickies.MainActivity
 import com.kjflatts.stickies.R
@@ -49,7 +50,7 @@ import java.io.File
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
 class WidgetSnapshotTest {
 
-    private val labels = WidgetLabels("Blank note", "Add a line", "Remove line", "Undo remove", "Change color")
+    private val labels = WidgetLabels("Blank note", "Add a line", "Remove line", "Undo", "Change color", "Edit line")
 
     private val sample = listOf(
         "Pick up dry cleaning",
@@ -85,6 +86,25 @@ class WidgetSnapshotTest {
     fun customDark() = snap("custom_teal_dark", short.copy(color = NoteColor.Custom(0xFF7FD1C7.toInt())), DpSize(150.dp, 130.dp))
 
     @Test fun customMidGrey() = snap("custom_grey", short.copy(color = NoteColor.Custom(0xFF808080.toInt())), DpSize(150.dp, 130.dp))
+
+    @Test fun editDialog() {
+        val app = RuntimeEnvironment.getApplication()
+        val intent = AddLineActivity.editIntent(app, 9, NoteColor.Preset(PresetColor.Pink), 0, "Call Sam back about Saturday")
+        val activity = Robolectric.buildActivity(AddLineActivity::class.java, intent).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        saveWindow(activity.window.decorView, "edit_dialog")
+    }
+
+    private fun saveWindow(root: View, name: String) {
+        val app = RuntimeEnvironment.getApplication()
+        val w = (360 * app.resources.displayMetrics.density).toInt()
+        root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        root.layout(0, 0, w, root.measuredHeight)
+        val bitmap = Bitmap.createBitmap(w, root.measuredHeight, Bitmap.Config.ARGB_8888)
+        Canvas(bitmap).apply { drawColor(Color.rgb(60, 60, 60)); root.draw(this) }
+        val dir = File(System.getProperty("snapshotDir") ?: "build/snapshots").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
 
     @Test fun picker() = runTest {
         val app = RuntimeEnvironment.getApplication()
@@ -164,7 +184,7 @@ class WidgetSnapshotTest {
         val context = RuntimeEnvironment.getApplication()
         val widget = object : GlanceAppWidget() {
             override suspend fun provideGlance(context: Context, id: GlanceId) = provideContent {
-                StickyNoteContent(note, actionStartActivity<MainActivity>(), actionStartActivity<MainActivity>(), labels)
+                StickyNoteContent(note, actionStartActivity<MainActivity>(), actionStartActivity<MainActivity>(), labels) { _, _ -> actionStartActivity<MainActivity>() }
             }
         }
         val remoteViews = widget.compose(context, size = size)

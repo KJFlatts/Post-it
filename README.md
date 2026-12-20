@@ -12,7 +12,9 @@ no account, no analytics, and no internet permission. Notes are stored only on t
   custom color (color square, hue bar or hex code). Each preset has a hand-picked dark-mode
   version; for custom colors the dark version and ink are worked out automatically and always
   meet WCAG AA contrast (4.5:1).
-- Tap **×** to remove a line. The **undo** arrow brings it back (it keeps the last 20 removals).
+- Tap a line's words to **edit** it in place, in the same small dialog.
+- Tap **×** to remove a line. The **undo** arrow reverses removals and edits, most recent
+  first (it keeps the last 20).
 - Scrolls when long. Resize it like any widget. An empty note says *Blank note*.
 - **Share** text from any app and pick **Add to Stickies** to add it as a line.
   If you have more than one note, it asks which one.
@@ -35,7 +37,7 @@ Requirements: JDK 17+ and the Android SDK (platform 36). Point `local.properties
 (`sdk.dir=/path/to/Android/sdk`) or open the folder in Android Studio.
 
 ```sh
-./gradlew testDebugUnitTest          # unit tests: add / remove / undo, storage, widget layout
+./gradlew testDebugUnitTest          # unit tests: add / edit / remove / undo, colors, storage, widget layout
 ./gradlew assembleDebug              # debug APK → app/build/outputs/apk/debug/
 ./gradlew assembleRelease            # signed release APK (needs the signing key, see SIGNING.md)
 ./gradlew testDebugUnitTest -Psnapshots --tests '*WidgetSnapshotTest*'
@@ -46,11 +48,11 @@ Requirements: JDK 17+ and the Android SDK (platform 36). Point `local.properties
 
 | Piece | File |
 |---|---|
-| Add / remove / undo rules (pure Kotlin) | `app/src/main/java/.../note/NoteEditor.kt` |
+| Add / edit / remove / undo rules (pure Kotlin) | `app/src/main/java/.../note/NoteEditor.kt` |
 | Local storage (one DataStore file, keyed by widget id) | `note/NoteStore.kt`, `note/LineCodec.kt` |
 | Widget UI (Jetpack Glance) | `widget/StickyNoteContent.kt`, `widget/StickyWidget.kt` |
 | × and undo buttons | `widget/Actions.kt` |
-| "+" dialog | `AddLineActivity.kt` |
+| "+" / edit-line dialog | `AddLineActivity.kt` |
 | Share-sheet target | `ShareActivity.kt` |
 | Note colors, dark-mode and ink derivation (pure Kotlin) | `note/NoteColor.kt` |
 | Color picker dialog | `ColorPickerActivity.kt`, `picker/ColorViews.kt` |

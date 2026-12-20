@@ -25,7 +25,9 @@ class StickyWidget : GlanceAppWidget() {
         provideContent {
             val note by store.note(widgetId).collectAsState(initial)
             val addAction = actionStartActivity(AddLineActivity.intent(context, widgetId, note.color))
-            StickyNoteContent(note, addAction, colorAction, labels)
+            StickyNoteContent(note, addAction, colorAction, labels) { index, line ->
+                actionStartActivity(AddLineActivity.editIntent(context, widgetId, note.color, index, line))
+            }
         }
     }
 

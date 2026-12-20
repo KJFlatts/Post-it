@@ -21,8 +21,19 @@ class LineCodecTest {
         assertEquals(listOf("ok"), LineCodec.decode("2:okxx:bad"))
     }
 
-    @Test fun `removed lines round trip`() {
-        val removed = listOf(RemovedLine("b", 1), RemovedLine("7:tricky\n", 0))
-        assertEquals(removed, LineCodec.decodeRemoved(LineCodec.encodeRemoved(removed)))
+    @Test fun `undo history round trips`() {
+        val history = listOf(
+            RemovedLine("b", 1),
+            EditedLine(before = "R:2:x", after = "7:tricky\n", positionFromBottom = 0),
+            RemovedLine("", 3),
+            EditedLine("E", "R", 12),
+        )
+        assertEquals(history, LineCodec.decodeHistory(LineCodec.encodeHistory(history)))
+        assertEquals(emptyList<UndoStep>(), LineCodec.decodeHistory(null))
+    }
+
+    @Test fun `reads the removed-lines format from version 1_1`() {
+        val old = listOf(RemovedLine("b", 1), RemovedLine("7:tricky\n", 0))
+        assertEquals(old, LineCodec.decodeLegacyRemoved(LineCodec.encodeLegacyRemoved(old)))
     }
 }

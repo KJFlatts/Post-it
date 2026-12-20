@@ -1,7 +1,10 @@
 package com.kjflatts.stickies.note
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -68,5 +71,36 @@ class NoteStoreTest {
 
         store.delete(intArrayOf(1))
         assertEquals(NoteColor.Default, store.current(1).color)
+    }
+
+    @Test fun `edit and undo persist`() = runTest {
+        val store = newStore()
+        store.add(1, "milk")
+        store.edit(1, 0, "oat milk", expectedText = "milk")
+        assertEquals(listOf("oat milk"), store.current(1).lines)
+        store.undo(1)
+        assertEquals(listOf("milk"), store.current(1).lines)
+        assertTrue(!store.current(1).canUndo)
+    }
+
+    @Test fun `undo history saved by version 1_1 still works after updating`() = runTest {
+        val file = tmp.newFolder().resolve("notes.preferences_pb")
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = TestScope(UnconfinedTestDispatcher(testScheduler)).backgroundScope,
+            produceFile = { file },
+        )
+        // What 1.1 wrote after "a", "b" and then removing "b".
+        dataStore.edit {
+            it[stringPreferencesKey("w5_lines")] = LineCodec.encode(listOf("a"))
+            it[stringPreferencesKey("w5_removed")] = LineCodec.encodeLegacyRemoved(listOf(RemovedLine("b", 0)))
+            it[stringPreferencesKey("w5_color")] = "blue"
+        }
+        val store = NoteStore(dataStore)
+        assertTrue(store.current(5).canUndo)
+        store.undo(5)
+        assertEquals(listOf("a", "b"), store.current(5).lines)
+        assertEquals(NoteColor.Preset(PresetColor.Blue), store.current(5).color)
+        // The old key is gone once the note has been saved in the new format.
+        assertEquals(null, dataStore.data.first()[stringPreferencesKey("w5_removed")])
     }
 }

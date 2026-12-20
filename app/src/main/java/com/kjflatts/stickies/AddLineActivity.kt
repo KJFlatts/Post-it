@@ -22,10 +22,16 @@ import com.kjflatts.stickies.note.NoteStore
 import com.kjflatts.stickies.widget.StickyWidget
 import kotlinx.coroutines.launch
 
-/** Small dialog opened by a widget's "+" button: type one line, tap Add. */
+/**
+ * Small one-line dialog. Opened by a widget's "+" button to add a line, or by tapping a
+ * line to edit it in place.
+ */
 class AddLineActivity : ComponentActivity() {
 
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+    /** Index and original text of the line being edited, or -1 / null when adding. */
+    private var editIndex = -1
+    private var editText: String? = null
     private lateinit var input: EditText
     private lateinit var counter: TextView
     private lateinit var addButton: Button
@@ -44,10 +50,6 @@ class AddLineActivity : ComponentActivity() {
         input = findViewById(R.id.input)
         counter = findViewById(R.id.counter)
         addButton = findViewById(R.id.add)
-        paintDialog(
-            NotePalettes.of(NoteColor.decode(intent.getStringExtra(EXTRA_COLOR))),
-            listOf(findViewById(R.id.title), input, counter, addButton, findViewById(R.id.cancel)),
-        )
 
         input.filters = arrayOf(InputFilter.LengthFilter(NoteEditor.MAX_LINE_LENGTH))
         // Wraps long text visually but keeps it one line: Enter means "Add".
@@ -70,21 +72,32 @@ class AddLineActivity : ComponentActivity() {
 
         addButton.setOnClickListener { save() }
         findViewById<Button>(R.id.cancel).setOnClickListener { finish() }
-        updateState()
+        bind(intent)
         input.requestFocus()
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        val newId = widgetIdFrom(intent)
-        if (newId != AppWidgetManager.INVALID_APPWIDGET_ID && newId != widgetId) {
-            widgetId = newId
-            input.text = null
-        }
+    /** Sets the dialog up for the widget, color and add-or-edit mode in [intent]. */
+    private fun bind(intent: Intent) {
+        widgetId = widgetIdFrom(intent)
+        editIndex = intent.getIntExtra(EXTRA_EDIT_INDEX, -1)
+        editText = intent.getStringExtra(EXTRA_EDIT_TEXT)?.takeIf { editIndex >= 0 }
+        val editing = editText != null
+
+        findViewById<TextView>(R.id.title).setText(if (editing) R.string.edit_line_title else R.string.add_line_title)
+        addButton.setText(if (editing) R.string.save else R.string.add)
+        input.setText(editText.orEmpty())
+        input.setSelection(input.text.length)
         paintDialog(
             NotePalettes.of(NoteColor.decode(intent.getStringExtra(EXTRA_COLOR))),
             listOf(findViewById(R.id.title), input, counter, addButton, findViewById(R.id.cancel)),
         )
+        updateState()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (widgetIdFrom(intent) != AppWidgetManager.INVALID_APPWIDGET_ID) bind(intent)
     }
 
     private fun updateState() {
@@ -98,8 +111,15 @@ class AddLineActivity : ComponentActivity() {
         if (saving || NoteEditor.cleanLine(text) == null) return
         saving = true
         val id = widgetId
+        val index = editIndex
+        val original = editText
+        if (original != null && NoteEditor.cleanLine(text) == original) {
+            finish() // nothing changed
+            return
+        }
         lifecycleScope.launch {
-            NoteStore.get(applicationContext).add(id, text)
+            val store = NoteStore.get(applicationContext)
+            if (original != null) store.edit(id, index, text, expectedText = original) else store.add(id, text)
             StickyWidget.refresh(applicationContext, id)
             finish()
         }
@@ -107,6 +127,8 @@ class AddLineActivity : ComponentActivity() {
 
     companion object {
         private const val EXTRA_COLOR = "note_color"
+        private const val EXTRA_EDIT_INDEX = "edit_index"
+        private const val EXTRA_EDIT_TEXT = "edit_text"
 
         /** [color] only styles the dialog; the line is saved to [widgetId]'s note. */
         fun intent(context: Context, widgetId: Int, color: NoteColor): Intent =
@@ -115,6 +137,14 @@ class AddLineActivity : ComponentActivity() {
                 // Unique data per widget so each widget's "+" gets its own PendingIntent.
                 .setData("stickies://widget/$widgetId".toUri())
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+
+        /** Opens the dialog filled with [line], the [index]-th line of [widgetId]'s note. */
+        fun editIntent(context: Context, widgetId: Int, color: NoteColor, index: Int, line: String): Intent =
+            intent(context, widgetId, color)
+                // Unique data per line so each line gets its own PendingIntent.
+                .setData("stickies://widget/$widgetId/edit/$index".toUri())
+                .putExtra(EXTRA_EDIT_INDEX, index)
+                .putExtra(EXTRA_EDIT_TEXT, line)
 
         private fun widgetIdFrom(intent: Intent?): Int =
             intent?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
