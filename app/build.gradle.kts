@@ -104,3 +104,27 @@ dependencies {
     testImplementation(libs.glance.appwidget.testing)
     if (snapshots) testImplementation(libs.robolectric)
 }
+
+// Catch accidental APK growth before uploading a release. Debug APKs retain
+// unshrunk dependency code and are much larger; they are not distribution builds.
+tasks.register("verifyReleaseApkSize") {
+    group = "verification"
+    description = "Build the optimized release APK and enforce a 3 MiB size budget."
+    dependsOn("assembleRelease")
+    val releaseApkDirectory = layout.buildDirectory.dir("outputs/apk/release")
+
+    doLast {
+        val apks = releaseApkDirectory.get().asFile
+            .listFiles { file -> file.extension == "apk" }.orEmpty()
+        check(apks.size == 1) {
+            "Expected one release APK in ${releaseApkDirectory.get().asFile}; found ${apks.size}."
+        }
+        val apk = apks.single()
+        val maxBytes = 3 * 1024 * 1024L
+        check(apk.length() <= maxBytes) {
+            "${apk.name} is ${apk.length()} bytes, exceeding the $maxBytes byte release budget. " +
+                "Inspect the APK and its dependencies before publishing."
+        }
+        logger.lifecycle("${apk.name}: ${apk.length()} bytes (release budget: $maxBytes bytes)")
+    }
+}

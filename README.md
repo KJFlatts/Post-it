@@ -40,9 +40,17 @@ Requirements: JDK 17+ and the Android SDK (platform 36). Point `local.properties
 ./gradlew testDebugUnitTest          # unit tests: add / edit / remove / undo, colors, storage, widget layout
 ./gradlew assembleDebug              # debug APK → app/build/outputs/apk/debug/
 ./gradlew assembleRelease            # signed release APK (needs the signing key, see SIGNING.md)
+./gradlew verifyReleaseApkSize        # build release and check the 3 MiB APK size budget
 ./gradlew testDebugUnitTest -Psnapshots --tests '*WidgetSnapshotTest*'
                                      # redraws docs/screenshots/ with Robolectric
 ```
+
+Use the **release** APK for downloads. Debug APKs keep unshrunk library code and can be
+around 15 MB even when the optimized release is around 2 MB. The release build removes
+unused code and resources; adding a feature does not require shipping all of its libraries.
+`verifyReleaseApkSize` fails if the release APK exceeds 3 MiB so size regressions are caught
+before uploading. Without the original signing key, the release APK is unsigned; see
+[SIGNING.md](SIGNING.md) before distributing it as an update.
 
 ## How it's put together
 
@@ -67,7 +75,7 @@ uses to refresh widgets; none of them let the app send data anywhere.
 ## Releasing a new version
 
 1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`.
-2. `./gradlew testDebugUnitTest assembleRelease`
+2. `./gradlew testDebugUnitTest verifyReleaseApkSize`
 3. Upload `app/build/outputs/apk/release/app-release.apk` to a new GitHub release, named
    `Stickies-<version>.apk`.
 
