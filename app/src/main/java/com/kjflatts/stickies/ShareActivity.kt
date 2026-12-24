@@ -45,10 +45,10 @@ class ShareActivity : ComponentActivity() {
         val store = NoteStore.get(applicationContext)
         val labels = widgetIds.mapIndexed { i, id ->
             val note = store.current(id)
-            val firstLine = note.lines.firstOrNull()
+            val summary = (note.title.ifEmpty { null } ?: note.lines.firstOrNull()?.text)
                 ?.let { if (it.length > 40) it.take(40).trimEnd() + "…" else it }
                 ?: getString(R.string.blank_note)
-            getString(R.string.share_note_choice, i + 1, colorName(note.color), firstLine)
+            getString(R.string.share_note_choice, i + 1, colorName(note.color), summary)
         }
         AlertDialog.Builder(this, R.style.Theme_Stickies_Alert)
             .setTitle(R.string.share_pick_title)

@@ -27,16 +27,31 @@ object LineCodec {
         return out
     }
 
+    /** Font sizes, in the same order as the lines they belong to. */
+    fun encodeSizes(lines: List<Line>): String = lines.joinToString(",") { it.size.toString() }
+
+    /** Pairs [texts] with their stored sizes; lines saved before 1.3 have none and get the default. */
+    fun decodeLines(texts: String?, sizes: String?): List<Line> {
+        val stored = sizes?.split(',').orEmpty()
+        return decode(texts).mapIndexed { i, text ->
+            Line(text, FontSize.decode(stored.getOrNull(i), FontSize.DEFAULT_LINE))
+        }
+    }
+
     /**
      * Undo history: one record per step, each record itself packed with [encode] as
-     * `R, position, text` (removal) or `E, position, before, after` (edit).
+     * `R, position, text, size` (removal), `E, position, before, after, sizeBefore` (edit)
+     * or `T, before, sizeBefore` (title). Version 1.2 wrote R and E without the sizes.
      */
     fun encodeHistory(steps: List<UndoStep>): String = encode(
         steps.map { step ->
             encode(
                 when (step) {
-                    is RemovedLine -> listOf("R", step.positionFromBottom.toString(), step.text)
-                    is EditedLine -> listOf("E", step.positionFromBottom.toString(), step.before, step.after)
+                    is RemovedLine -> listOf("R", step.positionFromBottom.toString(), step.text, step.size.toString())
+                    is EditedLine -> listOf(
+                        "E", step.positionFromBottom.toString(), step.before, step.after, step.sizeBefore.toString(),
+                    )
+                    is EditedTitle -> listOf("T", step.before, step.sizeBefore.toString())
                 },
             )
         },
@@ -44,10 +59,15 @@ object LineCodec {
 
     fun decodeHistory(encoded: String?): List<UndoStep> = decode(encoded).mapNotNull { record ->
         val f = decode(record)
+        if (f.firstOrNull() == "T") {
+            val before = f.getOrNull(1) ?: return@mapNotNull null
+            return@mapNotNull EditedTitle(before, FontSize.decode(f.getOrNull(2), FontSize.DEFAULT_TITLE))
+        }
         val position = f.getOrNull(1)?.toIntOrNull() ?: return@mapNotNull null
+        fun size(at: Int) = FontSize.decode(f.getOrNull(at), FontSize.DEFAULT_LINE)
         when (f.getOrNull(0)) {
-            "R" -> f.getOrNull(2)?.let { RemovedLine(it, position) }
-            "E" -> if (f.size >= 4) EditedLine(f[2], f[3], position) else null
+            "R" -> f.getOrNull(2)?.let { RemovedLine(it, position, size(3)) }
+            "E" -> if (f.size >= 4) EditedLine(f[2], f[3], position, size(4)) else null
             else -> null
         }
     }

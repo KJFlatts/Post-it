@@ -3,11 +3,13 @@ package com.kjflatts.stickies
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Typeface
 import android.os.Bundle
 import android.text.Editable
 import android.text.InputFilter
 import android.text.InputType
 import android.text.TextWatcher
+import android.util.TypedValue
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
@@ -15,6 +17,9 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
+import com.kjflatts.stickies.note.FontSize
+import com.kjflatts.stickies.note.Line
+import com.kjflatts.stickies.note.Note
 import com.kjflatts.stickies.note.NoteColor
 import com.kjflatts.stickies.note.NoteEditor
 import com.kjflatts.stickies.note.NotePalettes
@@ -24,7 +29,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Small one-line dialog. Opened by a widget's "+" button to add a line, or by tapping a
- * line to edit it in place.
+ * line or the title to edit it in place. A− and A+ set the font size, previewed as you type.
  */
 class AddLineActivity : ComponentActivity() {
 
@@ -32,9 +37,17 @@ class AddLineActivity : ComponentActivity() {
     /** Index and original text of the line being edited, or -1 / null when adding. */
     private var editIndex = -1
     private var editText: String? = null
+    /** True when the dialog is for the note's title instead of a line. */
+    private var titleMode = false
+    private var originalSize = FontSize.DEFAULT_LINE
+    private var size = FontSize.DEFAULT_LINE
+    private val maxLength get() = if (titleMode) NoteEditor.MAX_TITLE_LENGTH else NoteEditor.MAX_LINE_LENGTH
     private lateinit var input: EditText
     private lateinit var counter: TextView
     private lateinit var addButton: Button
+    private lateinit var smallerButton: Button
+    private lateinit var largerButton: Button
+    private lateinit var sizeLabel: TextView
     private var saving = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,7 +64,10 @@ class AddLineActivity : ComponentActivity() {
         counter = findViewById(R.id.counter)
         addButton = findViewById(R.id.add)
 
-        input.filters = arrayOf(InputFilter.LengthFilter(NoteEditor.MAX_LINE_LENGTH))
+        smallerButton = findViewById(R.id.smaller)
+        largerButton = findViewById(R.id.larger)
+        sizeLabel = findViewById(R.id.size)
+
         // Wraps long text visually but keeps it one line: Enter means "Add".
         input.setRawInputType(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
         input.setHorizontallyScrolling(false)
@@ -70,27 +86,53 @@ class AddLineActivity : ComponentActivity() {
             override fun afterTextChanged(s: Editable?) = updateState()
         })
 
+        smallerButton.setOnClickListener { showSize(FontSize.smaller(size)) }
+        largerButton.setOnClickListener { showSize(FontSize.larger(size)) }
         addButton.setOnClickListener { save() }
         findViewById<Button>(R.id.cancel).setOnClickListener { finish() }
         bind(intent)
+        savedInstanceState?.let { showSize(it.getInt(STATE_SIZE, size)) }
         input.requestFocus()
     }
 
-    /** Sets the dialog up for the widget, color and add-or-edit mode in [intent]. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_SIZE, size)
+    }
+
+    /** Sets the dialog up for the widget, color and mode (add line, edit line or title) in [intent]. */
     private fun bind(intent: Intent) {
         widgetId = widgetIdFrom(intent)
         editIndex = intent.getIntExtra(EXTRA_EDIT_INDEX, -1)
         editText = intent.getStringExtra(EXTRA_EDIT_TEXT)?.takeIf { editIndex >= 0 }
-        val editing = editText != null
+        titleMode = intent.hasExtra(EXTRA_TITLE)
+        if (titleMode) editText = intent.getStringExtra(EXTRA_TITLE)
+        originalSize = intent.getIntExtra(
+            EXTRA_SIZE,
+            if (titleMode) FontSize.DEFAULT_TITLE else FontSize.DEFAULT_LINE,
+        )
 
-        findViewById<TextView>(R.id.title).setText(if (editing) R.string.edit_line_title else R.string.add_line_title)
-        addButton.setText(if (editing) R.string.save else R.string.add)
+        findViewById<TextView>(R.id.title).setText(
+            when {
+                titleMode -> R.string.title_dialog_title
+                editText != null -> R.string.edit_line_title
+                else -> R.string.add_line_title
+            },
+        )
+        input.setHint(if (titleMode) R.string.title_hint else R.string.add_line_hint)
+        input.typeface = if (titleMode) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        input.filters = arrayOf(InputFilter.LengthFilter(maxLength))
+        addButton.setText(if (editText != null) R.string.save else R.string.add)
         input.setText(editText.orEmpty())
         input.setSelection(input.text.length)
         paintDialog(
             NotePalettes.of(NoteColor.decode(intent.getStringExtra(EXTRA_COLOR))),
-            listOf(findViewById(R.id.title), input, counter, addButton, findViewById(R.id.cancel)),
+            listOf(
+                findViewById(R.id.title), input, counter, addButton, findViewById(R.id.cancel),
+                smallerButton, largerButton, sizeLabel,
+            ),
         )
+        showSize(originalSize)
         updateState()
     }
 
@@ -100,26 +142,46 @@ class AddLineActivity : ComponentActivity() {
         if (widgetIdFrom(intent) != AppWidgetManager.INVALID_APPWIDGET_ID) bind(intent)
     }
 
+    /** Switches to [newSize]; the text box itself is the preview. */
+    private fun showSize(newSize: Int) {
+        size = newSize
+        input.setTextSize(TypedValue.COMPLEX_UNIT_SP, newSize.toFloat())
+        sizeLabel.text = "%d".format(newSize)
+        sizeLabel.contentDescription = getString(R.string.font_size, newSize)
+        smallerButton.isEnabled = FontSize.smaller(newSize) != newSize
+        largerButton.isEnabled = FontSize.larger(newSize) != newSize
+    }
+
+    /** Blank text can only be saved to clear a title the note already has. */
+    private fun canSave(): Boolean =
+        NoteEditor.cleanLine(input.text.toString()) != null || (titleMode && !editText.isNullOrEmpty())
+
     private fun updateState() {
         val length = input.text.length
-        counter.text = getString(R.string.char_counter, length, NoteEditor.MAX_LINE_LENGTH)
-        addButton.isEnabled = NoteEditor.cleanLine(input.text.toString()) != null
+        counter.text = getString(R.string.char_counter, length, maxLength)
+        addButton.isEnabled = canSave()
     }
 
     private fun save() {
         val text = input.text.toString()
-        if (saving || NoteEditor.cleanLine(text) == null) return
+        if (saving || !canSave()) return
         saving = true
         val id = widgetId
         val index = editIndex
         val original = editText
-        if (original != null && NoteEditor.cleanLine(text) == original) {
+        val newSize = size
+        val forTitle = titleMode
+        if (original != null && NoteEditor.cleanLine(text) == original && newSize == originalSize) {
             finish() // nothing changed
             return
         }
         lifecycleScope.launch {
             val store = NoteStore.get(applicationContext)
-            if (original != null) store.edit(id, index, text, expectedText = original) else store.add(id, text)
+            when {
+                forTitle -> store.setTitle(id, text, newSize)
+                original != null -> store.edit(id, index, text, expectedText = original, size = newSize)
+                else -> store.add(id, text, newSize)
+            }
             StickyWidget.refresh(applicationContext, id)
             finish()
         }
@@ -129,6 +191,9 @@ class AddLineActivity : ComponentActivity() {
         private const val EXTRA_COLOR = "note_color"
         private const val EXTRA_EDIT_INDEX = "edit_index"
         private const val EXTRA_EDIT_TEXT = "edit_text"
+        private const val EXTRA_TITLE = "edit_title"
+        private const val EXTRA_SIZE = "font_size"
+        private const val STATE_SIZE = "font_size"
 
         /** [color] only styles the dialog; the line is saved to [widgetId]'s note. */
         fun intent(context: Context, widgetId: Int, color: NoteColor): Intent =
@@ -139,12 +204,20 @@ class AddLineActivity : ComponentActivity() {
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
 
         /** Opens the dialog filled with [line], the [index]-th line of [widgetId]'s note. */
-        fun editIntent(context: Context, widgetId: Int, color: NoteColor, index: Int, line: String): Intent =
+        fun editIntent(context: Context, widgetId: Int, color: NoteColor, index: Int, line: Line): Intent =
             intent(context, widgetId, color)
                 // Unique data per line so each line gets its own PendingIntent.
                 .setData("stickies://widget/$widgetId/edit/$index".toUri())
                 .putExtra(EXTRA_EDIT_INDEX, index)
-                .putExtra(EXTRA_EDIT_TEXT, line)
+                .putExtra(EXTRA_EDIT_TEXT, line.text)
+                .putExtra(EXTRA_SIZE, line.size)
+
+        /** Opens the dialog on the title of [note], which belongs to [widgetId]. */
+        fun titleIntent(context: Context, widgetId: Int, note: Note): Intent =
+            intent(context, widgetId, note.color)
+                .setData("stickies://widget/$widgetId/title".toUri())
+                .putExtra(EXTRA_TITLE, note.title)
+                .putExtra(EXTRA_SIZE, note.titleSize)
 
         private fun widgetIdFrom(intent: Intent?): Int =
             intent?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)

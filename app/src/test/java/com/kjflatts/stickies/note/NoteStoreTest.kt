@@ -32,21 +32,21 @@ class NoteStoreTest {
         val store = newStore()
         store.add(1, "first")
         store.add(1, "second")
-        assertEquals(listOf("second", "first"), store.current(1).lines)
+        assertEquals(listOf("second", "first"), store.current(1).texts)
 
         store.remove(1, 0, "second")
-        assertEquals(listOf("first"), store.current(1).lines)
+        assertEquals(listOf("first"), store.current(1).texts)
         assertTrue(store.current(1).canUndo)
 
         store.undo(1)
-        assertEquals(listOf("second", "first"), store.current(1).lines)
+        assertEquals(listOf("second", "first"), store.current(1).texts)
     }
 
     @Test fun `each widget starts with its own blank note`() = runTest {
         val store = newStore()
         store.add(1, "only on widget one")
         assertEquals(Note.BLANK, store.current(2))
-        assertEquals(listOf("only on widget one"), store.current(1).lines)
+        assertEquals(listOf("only on widget one"), store.current(1).texts)
     }
 
     @Test fun `deleting a widget forgets its note`() = runTest {
@@ -56,7 +56,7 @@ class NoteStoreTest {
         store.add(2, "kept")
         store.delete(intArrayOf(1))
         assertEquals(Note.BLANK, store.current(1))
-        assertEquals(listOf("kept"), store.current(2).lines)
+        assertEquals(listOf("kept"), store.current(2).texts)
     }
 
     @Test fun `each note keeps its own color`() = runTest {
@@ -77,9 +77,9 @@ class NoteStoreTest {
         val store = newStore()
         store.add(1, "milk")
         store.edit(1, 0, "oat milk", expectedText = "milk")
-        assertEquals(listOf("oat milk"), store.current(1).lines)
+        assertEquals(listOf("oat milk"), store.current(1).texts)
         store.undo(1)
-        assertEquals(listOf("milk"), store.current(1).lines)
+        assertEquals(listOf("milk"), store.current(1).texts)
         assertTrue(!store.current(1).canUndo)
     }
 
@@ -98,9 +98,44 @@ class NoteStoreTest {
         val store = NoteStore(dataStore)
         assertTrue(store.current(5).canUndo)
         store.undo(5)
-        assertEquals(listOf("a", "b"), store.current(5).lines)
+        assertEquals(listOf("a", "b"), store.current(5).texts)
         assertEquals(NoteColor.Preset(PresetColor.Blue), store.current(5).color)
         // The old key is gone once the note has been saved in the new format.
         assertEquals(null, dataStore.data.first()[stringPreferencesKey("w5_removed")])
+    }
+
+    @Test fun `title and sizes persist per widget and go with it`() = runTest {
+        val store = newStore()
+        store.add(1, "small", 11)
+        store.add(1, "big", 32)
+        store.setTitle(1, "Groceries: 5", 26)
+        val note = store.current(1)
+        assertEquals(listOf(Line("big", 32), Line("small", 11)), note.lines)
+        assertEquals("Groceries: 5", note.title)
+        assertEquals(26, note.titleSize)
+        assertEquals(Note.BLANK, store.current(2))
+
+        store.delete(intArrayOf(1))
+        assertEquals(Note.BLANK, store.current(1))
+    }
+
+    @Test fun `notes saved by version 1_2 keep their lines and undo at the default size`() = runTest {
+        val file = tmp.newFolder().resolve("notes.preferences_pb")
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = TestScope(UnconfinedTestDispatcher(testScheduler)).backgroundScope,
+            produceFile = { file },
+        )
+        dataStore.edit {
+            it[stringPreferencesKey("w5_lines")] = LineCodec.encode(listOf("a", "b2"))
+            it[stringPreferencesKey("w5_history")] = LineCodec.encode(
+                listOf(LineCodec.encode(listOf("E", "0", "b", "b2")), LineCodec.encode(listOf("R", "0", "c"))),
+            )
+        }
+        val store = NoteStore(dataStore)
+        assertEquals(listOf(Line("a", 15), Line("b2", 15)), store.current(5).lines)
+        assertEquals("", store.current(5).title)
+        store.undo(5)
+        store.undo(5)
+        assertEquals(listOf(Line("a"), Line("b"), Line("c")), store.current(5).lines)
     }
 }

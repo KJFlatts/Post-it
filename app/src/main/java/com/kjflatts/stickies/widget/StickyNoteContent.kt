@@ -33,10 +33,12 @@ import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.text.FontStyle
+import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.color.ColorProvider
 import com.kjflatts.stickies.R
+import com.kjflatts.stickies.note.Line
 import com.kjflatts.stickies.note.Note
 import com.kjflatts.stickies.note.NotePalette
 import com.kjflatts.stickies.note.NotePalettes
@@ -54,6 +56,8 @@ data class WidgetLabels(
     val undo: String,
     val changeColor: String,
     val edit: String,
+    val addTitle: String,
+    val editTitle: String,
 ) {
     companion object {
         fun from(context: Context) = WidgetLabels(
@@ -63,6 +67,8 @@ data class WidgetLabels(
             undo = context.getString(R.string.undo_remove),
             changeColor = context.getString(R.string.change_color),
             edit = context.getString(R.string.edit_line),
+            addTitle = context.getString(R.string.add_title),
+            editTitle = context.getString(R.string.edit_title),
         )
     }
 }
@@ -82,16 +88,17 @@ private class Colors(palette: NotePalette) {
 
 /**
  * The note: tape on top, paper with a folded bottom-right corner, "+" and palette buttons
- * (and, after a removal or edit, an undo button), then a scrollable list of lines, newest
- * first. Tapping a line's words edits it; × removes it.
+ * (and, after a removal or edit, an undo button), the title, then a scrollable list of
+ * lines, newest first. Tapping the title or a line's words edits it; × removes a line.
  */
 @Composable
 fun StickyNoteContent(
     note: Note,
     addAction: Action,
     colorAction: Action,
+    titleAction: Action,
     labels: WidgetLabels,
-    editAction: (index: Int, line: String) -> Action,
+    editAction: (index: Int, line: Line) -> Action,
 ) {
     val colors = Colors(NotePalettes.of(note.color))
     Box(
@@ -110,6 +117,7 @@ fun StickyNoteContent(
                         .padding(start = 14.dp, top = 6.dp, end = 4.dp, bottom = 20.dp),
                 ) {
                     Toolbar(note, addAction, colorAction, labels, colors)
+                    Title(note, titleAction, labels, colors)
                     if (note.isBlank) {
                         Box(
                             modifier = GlanceModifier
@@ -193,21 +201,47 @@ private fun Toolbar(
     }
 }
 
+/** The note's heading, or a faint "Add title" when it has none. Stays put while lines scroll. */
 @Composable
-private fun NoteLine(index: Int, line: String, labels: WidgetLabels, colors: Colors, editAction: Action) {
+private fun Title(note: Note, titleAction: Action, labels: WidgetLabels, colors: Colors) {
+    Column(modifier = GlanceModifier.fillMaxWidth()) {
+        Text(
+            text = if (note.hasTitle) note.title else labels.addTitle,
+            style = if (note.hasTitle) {
+                TextStyle(color = colors.ink, fontSize = note.titleSize.sp, fontWeight = FontWeight.Bold)
+            } else {
+                TextStyle(color = colors.inkFaint, fontSize = 16.sp)
+            },
+            // Two lines at most, so a long or large title leaves room for the note itself.
+            maxLines = 2,
+            modifier = GlanceModifier
+                .fillMaxWidth()
+                .clickable(titleAction)
+                .semantics {
+                    contentDescription =
+                        if (note.hasTitle) "${labels.editTitle}: ${note.title}" else labels.addTitle
+                }
+                .padding(top = 2.dp, end = 10.dp, bottom = 6.dp),
+        )
+        if (note.hasTitle) Rule(colors)
+    }
+}
+
+@Composable
+private fun NoteLine(index: Int, line: Line, labels: WidgetLabels, colors: Colors, editAction: Action) {
     Column(modifier = GlanceModifier.fillMaxWidth()) {
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = line,
-                style = TextStyle(color = colors.ink, fontSize = 15.sp),
+                text = line.text,
+                style = TextStyle(color = colors.ink, fontSize = line.size.sp),
                 // Tapping the words opens them for editing.
                 modifier = GlanceModifier
                     .defaultWeight()
                     .clickable(editAction)
-                    .semantics { contentDescription = "${labels.edit}: $line" }
+                    .semantics { contentDescription = "${labels.edit}: ${line.text}" }
                     .padding(vertical = 6.dp),
             )
             Spacer(modifier = GlanceModifier.width(4.dp))
@@ -215,21 +249,26 @@ private fun NoteLine(index: Int, line: String, labels: WidgetLabels, colors: Col
                 icon = R.drawable.ic_close,
                 description = labels.remove,
                 onClick = actionRunCallback<RemoveLineAction>(
-                    actionParametersOf(LineIndexKey to index, LineTextKey to line),
+                    actionParametersOf(LineIndexKey to index, LineTextKey to line.text),
                 ),
                 colors = colors,
                 buttonSize = 32,
                 iconSize = 16,
             )
         }
-        Spacer(
-            modifier = GlanceModifier
-                .fillMaxWidth()
-                .padding(end = 10.dp)
-                .height(1.dp)
-                .background(colors.rule),
-        )
+        Rule(colors)
     }
+}
+
+@Composable
+private fun Rule(colors: Colors) {
+    Spacer(
+        modifier = GlanceModifier
+            .fillMaxWidth()
+            .padding(end = 10.dp)
+            .height(1.dp)
+            .background(colors.rule),
+    )
 }
 
 @Composable
