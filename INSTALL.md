@@ -4,7 +4,7 @@ Stickies is a sticky-note widget for Android 12 or newer. It isn't on the Play S
 install it from a file. It takes about a minute.
 
 1. **Download.** On your phone, open
-   **https://github.com/kjflatts/post-it/releases/latest** and tap **Stickies-1.2.0.apk**.
+   **https://github.com/kjflatts/post-it/releases/latest** and tap **Stickies-1.3.0.apk**.
    If Chrome warns that the file could be harmful, tap **Download anyway**.
 2. **Open the file.** Tap the download notification, or open **Files › Downloads** and tap it.
 3. **Allow the install.** Android will say your browser or Files app isn't allowed to install
@@ -28,7 +28,9 @@ Your notes stay on your phone. The app has no internet access, no account and no
 
 ## Updating
 
-Download the newer APK and install it over the old one. Your notes are kept.
+Version 1.3.0 uses the same test signing key as the cloud test build of 1.2.0.
+Install it over that build to keep your notes. If Android reports a signature conflict,
+copy your notes before uninstalling the old version. Uninstalling deletes local notes.
 
 ## Removing
 
