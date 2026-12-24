@@ -27,6 +27,16 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:paddingTop="2dp"
+            android:paddingBottom="6dp"
+            android:text="@string/preview_title"
+            android:textColor="@color/note_ink"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:paddingTop="6dp"
             android:paddingBottom="6dp"
             android:text="@string/preview_line_1"
@@ -39,15 +49,6 @@
             android:paddingTop="6dp"
             android:paddingBottom="6dp"
             android:text="@string/preview_line_2"
-            android:textColor="@color/note_ink"
-            android:textSize="15sp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="6dp"
-            android:paddingBottom="6dp"
-            android:text="@string/preview_line_3"
             android:textColor="@color/note_ink"
             android:textSize="15sp" />
     </LinearLayout>

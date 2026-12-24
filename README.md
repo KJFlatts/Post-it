@@ -7,18 +7,24 @@ no account, no analytics, and no internet permission. Notes are stored only on t
 |---|---|---|
 | ![light](docs/screenshots/light_lines.png) | ![dark](docs/screenshots/dark_lines.png) | ![wide](docs/screenshots/light_wide.png) |
 
+- Tap **Add title** to give a note a larger, bold heading. It stays at the top while the lines
+  scroll. Tap it to change it, or clear the text to take it away.
 - Tap **+** to type a line (up to 500 characters). The newest line goes on top.
 - Tap the **palette** to recolor a note: yellow, pink, blue, green, orange, purple, or any
   custom color (color square, hue bar or hex code). Each preset has a hand-picked dark-mode
   version; for custom colors the dark version and ink are worked out automatically and always
   meet WCAG AA contrast (4.5:1).
 - Tap a line's words to **edit** it in place, in the same small dialog.
-- Tap **×** to remove a line. The **undo** arrow reverses removals and edits, most recent
-  first (it keeps the last 20).
+- **A−** and **A+** in that dialog change the font size (8 steps, 11 to 40), previewed as you
+  type. The title and every line each keep their own size.
+- Tap **×** to remove a line. The **undo** arrow reverses removals, edits, size changes and
+  title changes, most recent first (it keeps the last 20).
 - Scrolls when long. Resize it like any widget. An empty note says *Blank note*.
 - **Share** text from any app and pick **Add to Stickies** to add it as a line.
   If you have more than one note, it asks which one.
 - Every note you place is a separate note that starts blank.
+
+<img src="docs/screenshots/light_sizes.png" width="240" alt="a title and lines in different sizes"> <img src="docs/screenshots/title_dialog.png" width="300" alt="title dialog with A− and A+">
 
 ![all colors, light and dark](docs/screenshots/colors.png)
 
@@ -49,10 +55,11 @@ Requirements: JDK 17+ and the Android SDK (platform 36). Point `local.properties
 | Piece | File |
 |---|---|
 | Add / edit / remove / undo rules (pure Kotlin) | `app/src/main/java/.../note/NoteEditor.kt` |
+| Font size steps | `note/Line.kt` |
 | Local storage (one DataStore file, keyed by widget id) | `note/NoteStore.kt`, `note/LineCodec.kt` |
 | Widget UI (Jetpack Glance) | `widget/StickyNoteContent.kt`, `widget/StickyWidget.kt` |
 | × and undo buttons | `widget/Actions.kt` |
-| "+" / edit-line dialog | `AddLineActivity.kt` |
+| "+" / edit-line / title dialog | `AddLineActivity.kt` |
 | Share-sheet target | `ShareActivity.kt` |
 | Note colors, dark-mode and ink derivation (pure Kotlin) | `note/NoteColor.kt` |
 | Color picker dialog | `ColorPickerActivity.kt`, `picker/ColorViews.kt` |

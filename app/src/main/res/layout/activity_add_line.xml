@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -17,11 +18,13 @@
         android:textSize="18sp"
         android:textStyle="bold" />
 
+    <!-- The weight lets large text shrink this box, not push the buttons off screen. -->
     <EditText
         android:id="@+id/input"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
+        android:layout_weight="1"
         android:hint="@string/add_line_hint"
         android:imeOptions="actionDone"
         android:importantForAutofill="no"
@@ -29,16 +32,62 @@
         android:minHeight="48dp"
         android:textColor="@color/note_ink"
         android:textColorHint="@color/note_ink_faint"
-        android:textSize="16sp" />
+        android:textSize="16sp"
+        tools:ignore="InefficientWeight" />
 
-    <TextView
-        android:id="@+id/counter"
-        android:tag="faint"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="end"
-        android:textColor="@color/note_ink_faint"
-        android:textSize="12sp" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/smaller"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/smaller_text"
+            android:minWidth="48dp"
+            android:text="A−"
+            android:textAllCaps="false"
+            android:textColor="@color/note_ink"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            tools:ignore="HardcodedText" />
+
+        <TextView
+            android:id="@+id/size"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:minWidth="24dp"
+            android:textColor="@color/note_ink"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/larger"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/larger_text"
+            android:minWidth="48dp"
+            android:text="A+"
+            android:textAllCaps="false"
+            android:textColor="@color/note_ink"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            tools:ignore="HardcodedText" />
+
+        <TextView
+            android:id="@+id/counter"
+            android:tag="faint"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:textColor="@color/note_ink_faint"
+            android:textSize="12sp" />
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="wrap_content"

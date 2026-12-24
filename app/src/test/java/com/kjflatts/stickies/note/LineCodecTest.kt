@@ -26,7 +26,10 @@ class LineCodecTest {
             RemovedLine("b", 1),
             EditedLine(before = "R:2:x", after = "7:tricky\n", positionFromBottom = 0),
             RemovedLine("", 3),
-            EditedLine("E", "R", 12),
+            EditedLine("E", "R", 12, sizeBefore = 32),
+            RemovedLine("big", 2, size = 40),
+            EditedTitle("T:1", 26),
+            EditedTitle("", 22),
         )
         assertEquals(history, LineCodec.decodeHistory(LineCodec.encodeHistory(history)))
         assertEquals(emptyList<UndoStep>(), LineCodec.decodeHistory(null))
@@ -35,5 +38,11 @@ class LineCodecTest {
     @Test fun `reads the removed-lines format from version 1_1`() {
         val old = listOf(RemovedLine("b", 1), RemovedLine("7:tricky\n", 0))
         assertEquals(old, LineCodec.decodeLegacyRemoved(LineCodec.encodeLegacyRemoved(old)))
+    }
+
+    @Test fun `missing or damaged sizes fall back to the default`() {
+        val texts = LineCodec.encode(listOf("a", "b", "c", "d"))
+        assertEquals(listOf(26, 15, 15, 15), LineCodec.decodeLines(texts, "26,x,9999").map { it.size })
+        assertEquals(listOf(15, 15, 15, 15), LineCodec.decodeLines(texts, null).map { it.size })
     }
 }

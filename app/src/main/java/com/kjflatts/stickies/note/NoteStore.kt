@@ -29,23 +29,30 @@ class NoteStore(private val dataStore: DataStore<Preferences>) {
         lateinit var result: Note
         dataStore.edit { prefs ->
             result = transform(prefs.readNote(widgetId))
-            prefs[linesKey(widgetId)] = LineCodec.encode(result.lines)
+            prefs[linesKey(widgetId)] = LineCodec.encode(result.lines.map { it.text })
+            prefs[sizesKey(widgetId)] = LineCodec.encodeSizes(result.lines)
             prefs[historyKey(widgetId)] = LineCodec.encodeHistory(result.history)
             prefs.remove(legacyRemovedKey(widgetId))
             prefs[colorKey(widgetId)] = NoteColor.encode(result.color)
+            prefs[titleKey(widgetId)] = result.title
+            prefs[titleSizeKey(widgetId)] = result.titleSize.toString()
         }
         return result
     }
 
-    suspend fun add(widgetId: Int, raw: String) = update(widgetId) { NoteEditor.add(it, raw) }
+    suspend fun add(widgetId: Int, raw: String, size: Int = FontSize.DEFAULT_LINE) =
+        update(widgetId) { NoteEditor.add(it, raw, size) }
 
-    suspend fun edit(widgetId: Int, index: Int, raw: String, expectedText: String? = null) =
-        update(widgetId) { NoteEditor.edit(it, index, raw, expectedText) }
+    suspend fun edit(widgetId: Int, index: Int, raw: String, expectedText: String? = null, size: Int? = null) =
+        update(widgetId) { NoteEditor.edit(it, index, raw, expectedText, size) }
 
     suspend fun remove(widgetId: Int, index: Int, expectedText: String? = null) =
         update(widgetId) { NoteEditor.remove(it, index, expectedText) }
 
     suspend fun undo(widgetId: Int) = update(widgetId) { NoteEditor.undo(it) }
+
+    suspend fun setTitle(widgetId: Int, raw: String, size: Int) =
+        update(widgetId) { NoteEditor.setTitle(it, raw, size) }
 
     suspend fun setColor(widgetId: Int, color: NoteColor) =
         update(widgetId) { NoteEditor.setColor(it, color) }
@@ -55,6 +62,9 @@ class NoteStore(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { prefs ->
             for (id in widgetIds) {
                 prefs.remove(linesKey(id))
+                prefs.remove(sizesKey(id))
+                prefs.remove(titleKey(id))
+                prefs.remove(titleSizeKey(id))
                 prefs.remove(historyKey(id))
                 prefs.remove(legacyRemovedKey(id))
                 prefs.remove(colorKey(id))
@@ -63,13 +73,18 @@ class NoteStore(private val dataStore: DataStore<Preferences>) {
     }
 
     private fun Preferences.readNote(widgetId: Int) = Note(
-        lines = LineCodec.decode(this[linesKey(widgetId)]),
+        lines = LineCodec.decodeLines(this[linesKey(widgetId)], this[sizesKey(widgetId)]),
         history = this[historyKey(widgetId)]?.let { LineCodec.decodeHistory(it) }
             ?: LineCodec.decodeLegacyRemoved(this[legacyRemovedKey(widgetId)]),
         color = NoteColor.decode(this[colorKey(widgetId)]),
+        title = this[titleKey(widgetId)].orEmpty(),
+        titleSize = FontSize.decode(this[titleSizeKey(widgetId)], FontSize.DEFAULT_TITLE),
     )
 
     private fun linesKey(widgetId: Int) = stringPreferencesKey("w${widgetId}_lines")
+    private fun sizesKey(widgetId: Int) = stringPreferencesKey("w${widgetId}_sizes")
+    private fun titleKey(widgetId: Int) = stringPreferencesKey("w${widgetId}_title")
+    private fun titleSizeKey(widgetId: Int) = stringPreferencesKey("w${widgetId}_title_size")
     private fun historyKey(widgetId: Int) = stringPreferencesKey("w${widgetId}_history")
 
     /** Where 1.0 and 1.1 kept removed lines; read once, then replaced by the history key. */

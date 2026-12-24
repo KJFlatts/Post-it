@@ -4,7 +4,7 @@ Stickies is a sticky-note widget for Android 12 or newer. It isn't on the Play S
 install it from a file. It takes about a minute.
 
 1. **Download.** On your phone, open
-   **https://github.com/kjflatts/post-it/releases/latest** and tap **Stickies-1.2.0.apk**.
+   **https://github.com/kjflatts/post-it/releases/latest** and tap **Stickies-1.3.0.apk**.
    If Chrome warns that the file could be harmful, tap **Download anyway**.
 2. **Open the file.** Tap the download notification, or open **Files › Downloads** and tap it.
 3. **Allow the install.** Android will say your browser or Files app isn't allowed to install
@@ -20,6 +20,8 @@ install it from a file. It takes about a minute.
 
 - **+** adds a line. Tap a line to **edit** it. **×** removes one; the **undo** arrow
   reverses the last removal or edit.
+- **Add title** gives the note a heading. Tap the heading to change or clear it.
+- **A−** and **A+** change the font size of the title or line you're typing.
 - The **palette** button changes that note's color.
 - Long-press the note to resize it. Each note you place is separate.
 - From any app: **Share › Add to Stickies** adds the text as a new line.
