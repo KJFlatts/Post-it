@@ -21,6 +21,7 @@ import com.kjflatts.stickies.note.FontSize
 import com.kjflatts.stickies.note.Line
 import com.kjflatts.stickies.note.Note
 import com.kjflatts.stickies.note.NoteColor
+import com.kjflatts.stickies.note.NoteAppearance
 import com.kjflatts.stickies.note.NoteEditor
 import com.kjflatts.stickies.note.NotePalettes
 import com.kjflatts.stickies.note.NoteStore
@@ -126,7 +127,10 @@ class AddLineActivity : ComponentActivity() {
         input.setText(editText.orEmpty())
         input.setSelection(input.text.length)
         paintDialog(
-            NotePalettes.of(NoteColor.decode(intent.getStringExtra(EXTRA_COLOR))),
+            NotePalettes.of(
+                NoteColor.decode(intent.getStringExtra(EXTRA_COLOR)),
+                NoteAppearance.decode(intent.getStringExtra(EXTRA_APPEARANCE)),
+            ),
             listOf(
                 findViewById(R.id.title), input, counter, addButton, findViewById(R.id.cancel),
                 smallerButton, largerButton, sizeLabel,
@@ -189,6 +193,7 @@ class AddLineActivity : ComponentActivity() {
 
     companion object {
         private const val EXTRA_COLOR = "note_color"
+        private const val EXTRA_APPEARANCE = "note_appearance"
         private const val EXTRA_EDIT_INDEX = "edit_index"
         private const val EXTRA_EDIT_TEXT = "edit_text"
         private const val EXTRA_TITLE = "edit_title"
@@ -196,16 +201,29 @@ class AddLineActivity : ComponentActivity() {
         private const val STATE_SIZE = "font_size"
 
         /** [color] only styles the dialog; the line is saved to [widgetId]'s note. */
-        fun intent(context: Context, widgetId: Int, color: NoteColor): Intent =
+        fun intent(
+            context: Context,
+            widgetId: Int,
+            color: NoteColor,
+            appearance: NoteAppearance = NoteAppearance.System,
+        ): Intent =
             Intent(context, AddLineActivity::class.java)
                 .putExtra(EXTRA_COLOR, NoteColor.encode(color))
+                .putExtra(EXTRA_APPEARANCE, appearance.storedValue)
                 // Unique data per widget so each widget's "+" gets its own PendingIntent.
                 .setData("stickies://widget/$widgetId".toUri())
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
 
         /** Opens the dialog filled with [line], the [index]-th line of [widgetId]'s note. */
-        fun editIntent(context: Context, widgetId: Int, color: NoteColor, index: Int, line: Line): Intent =
-            intent(context, widgetId, color)
+        fun editIntent(
+            context: Context,
+            widgetId: Int,
+            color: NoteColor,
+            index: Int,
+            line: Line,
+            appearance: NoteAppearance = NoteAppearance.System,
+        ): Intent =
+            intent(context, widgetId, color, appearance)
                 // Unique data per line so each line gets its own PendingIntent.
                 .setData("stickies://widget/$widgetId/edit/$index".toUri())
                 .putExtra(EXTRA_EDIT_INDEX, index)
@@ -214,7 +232,7 @@ class AddLineActivity : ComponentActivity() {
 
         /** Opens the dialog on the title of [note], which belongs to [widgetId]. */
         fun titleIntent(context: Context, widgetId: Int, note: Note): Intent =
-            intent(context, widgetId, note.color)
+            intent(context, widgetId, note.color, note.appearance)
                 .setData("stickies://widget/$widgetId/title".toUri())
                 .putExtra(EXTRA_TITLE, note.title)
                 .putExtra(EXTRA_SIZE, note.titleSize)

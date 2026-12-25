@@ -77,9 +77,19 @@ object NotePalettes {
     /** Minimum ink-on-paper contrast for custom colors (WCAG AA for normal text). */
     const val MIN_CONTRAST = 4.5
 
-    fun of(color: NoteColor): NotePalette = when (color) {
-        is NoteColor.Preset -> with(color.preset) { build(paperDay, paperNight, inkDay, inkNight) }
-        is NoteColor.Custom -> custom(color.rgb)
+    fun of(color: NoteColor, appearance: NoteAppearance = NoteAppearance.System): NotePalette {
+        val palette = when (color) {
+            is NoteColor.Preset -> with(color.preset) { build(paperDay, paperNight, inkDay, inkNight) }
+            is NoteColor.Custom -> custom(color.rgb)
+        }
+        if (appearance == NoteAppearance.System) return palette
+        return NotePalette(
+            paper = appearance.applyTo(palette.paper),
+            ink = appearance.applyTo(palette.ink),
+            inkFaint = appearance.applyTo(palette.inkFaint),
+            rule = appearance.applyTo(palette.rule),
+            fold = appearance.applyTo(palette.fold),
+        )
     }
 
     /**
@@ -115,13 +125,26 @@ object NotePalettes {
     private fun build(paperDay: Int, paperNight: Int, inkDay: Int, inkNight: Int) = NotePalette(
         paper = Shade(paperDay, paperNight),
         ink = Shade(inkDay, inkNight),
-        inkFaint = Shade(ColorMath.withAlpha(inkDay, 0x8C), ColorMath.withAlpha(inkNight, 0x99)),
+        inkFaint = Shade(mutedInk(paperDay, inkDay, 0x8C), mutedInk(paperNight, inkNight, 0x99)),
         rule = Shade(ColorMath.withAlpha(inkDay, 0x26), ColorMath.withAlpha(inkNight, 0x33)),
         fold = Shade(
             day = ColorMath.mix(paperDay, inkDay, 0.13f),
             night = ColorMath.mix(paperNight, inkNight, 0.12f),
         ),
     )
+
+    // Blend toward the paper only as far as readable text permits.
+    private fun mutedInk(paper: Int, ink: Int, preferredAlpha: Int): Int {
+        var low = preferredAlpha
+        var high = 255
+        while (low < high) {
+            val mid = (low + high) / 2
+            val blended = ColorMath.mix(paper, ink, mid / 255f)
+            if (ColorMath.contrast(blended, paper) >= MIN_CONTRAST) high = mid
+            else low = mid + 1
+        }
+        return ColorMath.mix(paper, ink, low / 255f)
+    }
 }
 
 /** Small color helpers on ARGB ints, free of Android classes so they run in unit tests. */

@@ -12,11 +12,14 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.GridLayout
+import android.widget.RadioGroup
 import android.widget.TextView
+import androidx.core.view.children
 import androidx.activity.ComponentActivity
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import com.kjflatts.stickies.note.NoteColor
+import com.kjflatts.stickies.note.NoteAppearance
 import com.kjflatts.stickies.note.NotePalettes
 import com.kjflatts.stickies.note.NoteStore
 import com.kjflatts.stickies.note.PresetColor
@@ -27,18 +30,18 @@ import com.kjflatts.stickies.widget.StickyWidget
 import kotlinx.coroutines.launch
 
 /**
- * Opened by a note's palette button. Tapping a preset recolors the note at once;
- * "Custom" opens a color square, hue bar and hex field with light and dark previews.
+ * Edits the color and appearance of one note. Save applies both choices together.
  */
 class ColorPickerActivity : ComponentActivity() {
 
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
-    private val swatches = mutableListOf<SwatchView>()
     private lateinit var customPanel: View
     private lateinit var satVal: SatValView
     private lateinit var hueBar: HueView
     private lateinit var hexField: EditText
     private var customRgb = PresetColor.Yellow.paperDay
+    private var selectedColor: NoteColor? = null
+    private var appearance = NoteAppearance.System
     private var editingHex = false
     private var saving = false
 
@@ -71,30 +74,80 @@ class ColorPickerActivity : ComponentActivity() {
             }
         })
         findViewById<Button>(R.id.cancel).setOnClickListener { finish() }
-        findViewById<Button>(R.id.use_custom).setOnClickListener { save(NoteColor.Custom(customRgb)) }
-
+        val saveButton = findViewById<Button>(R.id.save_appearance)
+        saveButton.setOnClickListener { selectedColor?.let { save(it) } }
+        val modes = findViewById<RadioGroup>(R.id.note_appearance)
+        val modeOptions = mapOf(
+            R.id.appearance_system to NoteAppearance.System,
+            R.id.appearance_light to NoteAppearance.Light,
+            R.id.appearance_dark to NoteAppearance.Dark,
+        )
         lifecycleScope.launch {
-            val current = NoteStore.get(applicationContext).current(widgetId).color
-            buildSwatches(current)
-            if (current is NoteColor.Custom) showCustom(current.rgb)
+            val note = NoteStore.get(applicationContext).current(widgetId)
+            appearance = savedInstanceState?.getString(STATE_APPEARANCE)?.let(NoteAppearance::decode)
+                ?: note.appearance
+            val color = savedInstanceState?.getString(STATE_COLOR)?.let(NoteColor::decode) ?: note.color
+            selectedColor = color
+            if (color is NoteColor.Custom) {
+                showCustom(color.rgb)
+                savedInstanceState?.getString(STATE_HEX)?.let { draft ->
+                    hexField.setText(draft)
+                    hexField.setSelection(draft.length)
+                }
+            }
+            modes.check(modeOptions.entries.first { it.value == appearance }.key)
+            modes.setOnCheckedChangeListener { _, id ->
+                modeOptions[id]?.let {
+                    appearance = it
+                    buildSwatches()
+                }
+            }
+            buildSwatches()
+            saveButton.isEnabled = true
         }
     }
 
-    private fun buildSwatches(current: NoteColor) {
+    private fun updateSwatchSelection(grid: GridLayout) {
+        val preset = selectedColor as? NoteColor.Preset
+        grid.children.filterIsInstance<SwatchView>().forEach { swatch ->
+            swatch.picked = swatch.tag == preset
+            swatch.isSelected = swatch.picked
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        selectedColor?.let { color ->
+            outState.putString(STATE_COLOR, NoteColor.encode(color))
+            outState.putString(STATE_APPEARANCE, appearance.storedValue)
+            if (color is NoteColor.Custom) outState.putString(STATE_HEX, hexField.text.toString())
+        }
+    }
+
+    private fun buildSwatches() {
+        val selected = selectedColor ?: return
         val grid = findViewById<GridLayout>(R.id.swatches)
+        grid.removeAllViews()
         val ink = current(NotePalettes.of(NoteColor.Default).ink)
         val size = (52 * resources.displayMetrics.density).toInt()
         val options: List<NoteColor?> = PresetColor.entries.map { NoteColor.Preset(it) } + null
         for (option in options) {
-            val preview = (option as? NoteColor.Preset)?.let { current(NotePalettes.of(it).paper) }
+            val preview = option?.let { current(NotePalettes.of(it, appearance).paper) }
             val swatch = SwatchView(this, preview, ink).apply {
-                picked = if (option == null) current is NoteColor.Custom else option == current
+                tag = option
+                picked = option == (selected as? NoteColor.Preset)
+                isSelected = picked
                 contentDescription = if (option == null) getString(R.string.color_custom_pick) else colorName(option)
                 setOnClickListener {
-                    if (option == null) showCustom(customStart(current)) else save(option)
+                    if (option == null) {
+                        selectedColor?.let { showCustom(customStart(it)) }
+                    } else {
+                        selectedColor = option
+                        customPanel.visibility = View.GONE
+                    }
+                    updateSwatchSelection(grid)
                 }
             }
-            swatches += swatch
             grid.addView(swatch, GridLayout.LayoutParams().apply { width = size; height = size })
         }
     }
@@ -105,9 +158,7 @@ class ColorPickerActivity : ComponentActivity() {
     }
 
     private fun showCustom(rgb: Int) {
-        swatches.forEach { it.picked = it.color == null }
         customPanel.visibility = View.VISIBLE
-        findViewById<View>(R.id.use_custom).visibility = View.VISIBLE
         val hsv = FloatArray(3).also { Color.colorToHSV(rgb, it) }
         hueBar.hue = hsv[0]
         satVal.hue = hsv[0]
@@ -117,6 +168,7 @@ class ColorPickerActivity : ComponentActivity() {
 
     private fun setCustom(rgb: Int, fromHex: Boolean) {
         customRgb = rgb or 0xFF000000.toInt()
+        selectedColor = NoteColor.Custom(customRgb)
         if (fromHex) {
             val hsv = FloatArray(3).also { Color.colorToHSV(customRgb, it) }
             hueBar.hue = hsv[0]
@@ -145,8 +197,10 @@ class ColorPickerActivity : ComponentActivity() {
     private fun save(color: NoteColor) {
         if (saving) return
         saving = true
+        val mode = appearance
+        findViewById<Button>(R.id.save_appearance).isEnabled = false
         lifecycleScope.launch {
-            NoteStore.get(applicationContext).setColor(widgetId, color)
+            NoteStore.get(applicationContext).setAppearance(widgetId, color, mode)
             StickyWidget.refresh(applicationContext, widgetId)
             finish()
         }
@@ -155,6 +209,10 @@ class ColorPickerActivity : ComponentActivity() {
     private fun hsv(h: Float, s: Float, v: Float) = Color.HSVToColor(floatArrayOf(h, s, v))
 
     companion object {
+        private const val STATE_COLOR = "selected_color"
+        private const val STATE_APPEARANCE = "selected_appearance"
+        private const val STATE_HEX = "custom_hex"
+
         fun intent(context: Context, widgetId: Int): Intent =
             Intent(context, ColorPickerActivity::class.java)
                 .setData("stickies://color/$widgetId".toUri())

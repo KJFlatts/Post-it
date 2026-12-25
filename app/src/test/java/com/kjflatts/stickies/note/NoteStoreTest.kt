@@ -49,6 +49,28 @@ class NoteStoreTest {
         assertEquals(listOf("only on widget one"), store.current(1).texts)
     }
 
+    @Test fun `appearance is stored per widget and survives note edits`() = runTest {
+        val store = newStore()
+        store.add(1, "First note")
+        store.setTitle(1, "Groceries", FontSize.DEFAULT_TITLE)
+        val blue = NoteColor.Preset(PresetColor.Blue)
+        store.setAppearance(1, blue, NoteAppearance.Dark)
+        store.setAppearance(2, NoteColor.Default, NoteAppearance.Light)
+        store.add(1, "Milk")
+
+        assertEquals(NoteAppearance.Dark, store.current(1).appearance)
+        assertEquals(blue, store.current(1).color)
+        assertEquals("Groceries", store.current(1).title)
+        assertEquals(listOf("Milk", "First note"), store.current(1).texts)
+        assertEquals(NoteAppearance.Light, store.current(2).appearance)
+        assertEquals(NoteAppearance.System, store.current(3).appearance)
+
+        store.setAppearance(1, blue, NoteAppearance.System)
+        assertEquals(NoteAppearance.System, store.current(1).appearance)
+        store.delete(intArrayOf(2))
+        assertEquals(Note.BLANK, store.current(2))
+    }
+
     @Test fun `deleting a widget forgets its note`() = runTest {
         val store = newStore()
         store.add(1, "gone")

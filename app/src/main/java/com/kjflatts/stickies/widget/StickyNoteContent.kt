@@ -100,7 +100,7 @@ fun StickyNoteContent(
     labels: WidgetLabels,
     editAction: (index: Int, line: Line) -> Action,
 ) {
-    val colors = Colors(NotePalettes.of(note.color))
+    val colors = Colors(NotePalettes.of(note.color, note.appearance))
     Box(
         modifier = GlanceModifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,

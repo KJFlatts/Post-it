@@ -41,7 +41,6 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:label="@string/color_title"
-            android:launchMode="singleTask"
             android:taskAffinity=""
             android:theme="@style/Theme.Stickies.Dialog"
             android:windowSoftInputMode="stateHidden|adjustResize" />

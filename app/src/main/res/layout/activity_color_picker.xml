@@ -28,6 +28,48 @@
             android:layout_marginTop="12dp"
             android:columnCount="4" />
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/note_appearance"
+            android:textColor="@color/note_ink"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/note_appearance"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/appearance_system"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:saveEnabled="false"
+                android:text="@string/appearance_system"
+                android:textColor="@color/note_ink" />
+
+            <RadioButton
+                android:id="@+id/appearance_light"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:saveEnabled="false"
+                android:text="@string/appearance_light"
+                android:textColor="@color/note_ink" />
+
+            <RadioButton
+                android:id="@+id/appearance_dark"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:saveEnabled="false"
+                android:text="@string/appearance_dark"
+                android:textColor="@color/note_ink" />
+        </RadioGroup>
+
         <LinearLayout
             android:id="@+id/custom_panel"
             android:layout_width="match_parent"
@@ -61,7 +103,8 @@
                 android:inputType="textCapCharacters|textNoSuggestions"
                 android:maxLength="7"
                 android:textColor="@color/note_ink"
-                android:textColorHint="@color/note_ink_faint" />
+                android:textColorHint="@color/note_ink_faint"
+                android:saveEnabled="false" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -137,14 +180,14 @@
                 android:textColor="@color/note_ink" />
 
             <Button
-                android:id="@+id/use_custom"
+                android:id="@+id/save_appearance"
                 style="?android:attr/borderlessButtonStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/color_use"
+                android:enabled="false"
+                android:text="@string/save"
                 android:textColor="@color/note_ink"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

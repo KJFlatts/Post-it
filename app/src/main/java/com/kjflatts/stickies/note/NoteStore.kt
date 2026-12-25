@@ -34,6 +34,7 @@ class NoteStore(private val dataStore: DataStore<Preferences>) {
             prefs[historyKey(widgetId)] = LineCodec.encodeHistory(result.history)
             prefs.remove(legacyRemovedKey(widgetId))
             prefs[colorKey(widgetId)] = NoteColor.encode(result.color)
+            prefs[appearanceKey(widgetId)] = result.appearance.storedValue
             prefs[titleKey(widgetId)] = result.title
             prefs[titleSizeKey(widgetId)] = result.titleSize.toString()
         }
@@ -57,6 +58,9 @@ class NoteStore(private val dataStore: DataStore<Preferences>) {
     suspend fun setColor(widgetId: Int, color: NoteColor) =
         update(widgetId) { NoteEditor.setColor(it, color) }
 
+    suspend fun setAppearance(widgetId: Int, color: NoteColor, appearance: NoteAppearance) =
+        update(widgetId) { it.copy(color = color, appearance = appearance) }
+
     /** Forgets notes whose widgets were removed from the home screen. */
     suspend fun delete(widgetIds: IntArray) {
         dataStore.edit { prefs ->
@@ -68,6 +72,7 @@ class NoteStore(private val dataStore: DataStore<Preferences>) {
                 prefs.remove(historyKey(id))
                 prefs.remove(legacyRemovedKey(id))
                 prefs.remove(colorKey(id))
+                prefs.remove(appearanceKey(id))
             }
         }
     }
@@ -77,6 +82,7 @@ class NoteStore(private val dataStore: DataStore<Preferences>) {
         history = this[historyKey(widgetId)]?.let { LineCodec.decodeHistory(it) }
             ?: LineCodec.decodeLegacyRemoved(this[legacyRemovedKey(widgetId)]),
         color = NoteColor.decode(this[colorKey(widgetId)]),
+        appearance = NoteAppearance.decode(this[appearanceKey(widgetId)]),
         title = this[titleKey(widgetId)].orEmpty(),
         titleSize = FontSize.decode(this[titleSizeKey(widgetId)], FontSize.DEFAULT_TITLE),
     )
@@ -90,6 +96,7 @@ class NoteStore(private val dataStore: DataStore<Preferences>) {
     /** Where 1.0 and 1.1 kept removed lines; read once, then replaced by the history key. */
     private fun legacyRemovedKey(widgetId: Int) = stringPreferencesKey("w${widgetId}_removed")
     private fun colorKey(widgetId: Int) = stringPreferencesKey("w${widgetId}_color")
+    private fun appearanceKey(widgetId: Int) = stringPreferencesKey("w${widgetId}_appearance")
 
     companion object {
         fun get(context: Context) = NoteStore(context.applicationContext.notesDataStore)

@@ -40,11 +40,28 @@ class NoteColorTest {
         assertEquals(Shade(0xFF2B2A1F.toInt(), 0xFFFFF3B0.toInt()), p.ink)
     }
 
+    @Test fun `a fixed appearance uses the same palette in both system modes`() {
+        for (color in listOf(NoteColor.Default, NoteColor.Custom(0xFF7FD1C7.toInt()))) {
+            val system = NotePalettes.of(color)
+            val light = NotePalettes.of(color, NoteAppearance.Light)
+            val dark = NotePalettes.of(color, NoteAppearance.Dark)
+            assertEquals(system.paper.day, light.paper.day)
+            assertEquals(system.paper.night, dark.paper.night)
+            for (palette in listOf(light, dark)) {
+                for (shade in listOf(palette.paper, palette.ink, palette.inkFaint, palette.rule, palette.fold)) {
+                    assertEquals(shade.day, shade.night)
+                }
+            }
+        }
+    }
+
     @Test fun `every preset is readable in light and dark mode`() {
         for (preset in PresetColor.entries) {
             val p = NotePalettes.of(NoteColor.Preset(preset))
             assertReadable("$preset day", p.ink.day, p.paper.day)
             assertReadable("$preset night", p.ink.night, p.paper.night)
+            assertReadable("$preset muted day", p.inkFaint.day, p.paper.day)
+            assertReadable("$preset muted night", p.inkFaint.night, p.paper.night)
         }
     }
 
@@ -59,6 +76,8 @@ class NoteColorTest {
             assertEquals(rgb, p.paper.day)
             assertReadable("custom ${NoteColor.toHex(rgb)} day", p.ink.day, p.paper.day)
             assertReadable("custom ${NoteColor.toHex(rgb)} night", p.ink.night, p.paper.night)
+            assertReadable("custom ${NoteColor.toHex(rgb)} muted day", p.inkFaint.day, p.paper.day)
+            assertReadable("custom ${NoteColor.toHex(rgb)} muted night", p.inkFaint.night, p.paper.night)
         }
     }
 

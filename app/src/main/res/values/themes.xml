@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Stickies" parent="android:Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:forceDarkAllowed">false</item>
         <item name="android:windowBackground">@color/note_bg</item>
         <item name="android:colorAccent">@color/note_ink</item>
         <item name="android:textColorPrimary">@color/note_ink</item>
@@ -12,6 +13,7 @@
     </style>
 
     <style name="Theme.Stickies.Dialog" parent="android:Theme.DeviceDefault.Light.Dialog.NoActionBar">
+        <item name="android:forceDarkAllowed">false</item>
         <item name="android:windowBackground">@drawable/dialog_paper</item>
         <item name="android:windowMinWidthMinor">92%</item>
         <item name="android:windowMinWidthMajor">60%</item>
@@ -24,6 +26,7 @@
     </style>
 
     <style name="Theme.Stickies.Alert" parent="android:Theme.DeviceDefault.Light.Dialog.Alert">
+        <item name="android:forceDarkAllowed">false</item>
         <item name="android:windowBackground">@drawable/dialog_paper</item>
         <item name="android:colorAccent">@color/note_ink</item>
         <item name="android:textColorPrimary">@color/note_ink</item>

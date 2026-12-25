@@ -15,6 +15,7 @@ data class Note(
     val color: NoteColor = NoteColor.Default,
     val title: String = "",
     val titleSize: Int = FontSize.DEFAULT_TITLE,
+    val appearance: NoteAppearance = NoteAppearance.System,
 ) {
     /** True when there are no lines, whether or not the note has a title. */
     val isBlank: Boolean get() = lines.isEmpty()
@@ -23,6 +24,22 @@ data class Note(
 
     companion object {
         val BLANK = Note()
+    }
+}
+
+enum class NoteAppearance(val storedValue: String) {
+    System("system"),
+    Light("light"),
+    Dark("dark");
+
+    fun applyTo(shade: Shade): Shade = when (this) {
+        System -> shade
+        Light -> Shade(shade.day, shade.day)
+        Dark -> Shade(shade.night, shade.night)
+    }
+
+    companion object {
+        fun decode(value: String?): NoteAppearance = entries.firstOrNull { it.storedValue == value } ?: System
     }
 }
 

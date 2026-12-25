@@ -2,7 +2,7 @@
 <resources>
     <color name="note_bg">#FFE66D</color>
     <color name="note_ink">#2B2A1F</color>
-    <color name="note_ink_faint">#8C2B2A1F</color>
+    <color name="note_ink_faint">#706738</color>
     <color name="note_rule">#262B2A1F</color>
     <color name="note_fold">#E3C64B</color>
     <color name="tape">#A6FFFBEB</color>

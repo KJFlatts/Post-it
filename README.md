@@ -14,6 +14,8 @@ no account, no analytics, and no internet permission. Notes are stored only on t
   custom color (color square, hue bar or hex code). Each preset has a hand-picked dark-mode
   version; for custom colors the dark version and ink are worked out automatically and always
   meet WCAG AA contrast (4.5:1).
+- In the palette, choose **Follow system**, **Light**, or **Dark** for that note, then tap
+  **Save** to apply its color and appearance.
 - Tap a line's words to **edit** it in place, in the same small dialog.
 - **A−** and **A+** in that dialog change the font size (8 steps, 11 to 40), previewed as you
   type. The title and every line each keep their own size.
